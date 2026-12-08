@@ -1,0 +1,1778 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dirección General de Investigaciones - Dashboard Operativo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#2563eb',
+                        darkbg: '#030712',
+                        navy: '#0f172a'
+                    }
+                }
+            }
+        }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; }
+        html, body { height: 100%; margin: 0; padding: 0; }
+        body { font-family: 'Inter', sans-serif; display: flex; overflow: hidden; transition: background-color 0.3s ease, color 0.3s ease; }
+
+        @keyframes floatLogo {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .logo-float {
+            animation: floatLogo 3.5s ease-in-out infinite;
+        }
+
+        /* Tarjetas con alto contraste para Modo Día y Modo Noche */
+        .exec-card {
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 15px 35px -8px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            z-index: 10;
+        }
+        .exec-card:hover {
+            transform: translateY(-3px);
+            border-color: rgba(59, 130, 246, 0.5);
+            box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.6), 0 0 20px rgba(59, 130, 246, 0.2);
+        }
+
+        html:not(.dark) .exec-card {
+            background: rgba(255, 255, 255, 0.88);
+            border: 1px solid rgba(203, 213, 225, 0.9);
+            box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 4px 6px -2px rgba(15, 23, 42, 0.03);
+        }
+        html:not(.dark) .exec-card:hover {
+            border-color: #3b82f6;
+            background: #ffffff;
+            box-shadow: 0 15px 30px -8px rgba(37, 99, 235, 0.15), 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        .exec-sidebar {
+            width: 280px;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            flex-shrink: 0;
+            z-index: 20;
+            user-select: none;
+            background: rgba(11, 17, 32, 0.85);
+            backdrop-filter: blur(30px);
+            -webkit-backdrop-filter: blur(30px);
+            border-right: 1px solid rgba(255, 255, 255, 0.1);
+            transition: background 0.3s ease, border-color 0.3s ease;
+        }
+        html:not(.dark) .exec-sidebar {
+            background: rgba(255, 255, 255, 0.92);
+            border-right: 1px solid #cbd5e1;
+        }
+
+        .exec-header {
+            height: 75px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 1.5rem;
+            flex-shrink: 0;
+            z-index: 10;
+            background: rgba(11, 17, 32, 0.85);
+            backdrop-filter: blur(30px);
+            -webkit-backdrop-filter: blur(30px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            transition: background 0.3s ease, border-color 0.3s ease;
+        }
+        html:not(.dark) .exec-header {
+            background: rgba(255, 255, 255, 0.92);
+            border-bottom: 1px solid #cbd5e1;
+        }
+
+        table { background: transparent !important; }
+        
+        html.dark th { 
+            background: rgba(15, 23, 42, 0.9) !important; 
+            color: #94a3b8 !important; 
+            border-bottom: 2px solid rgba(255, 255, 255, 0.15); 
+        }
+        html.dark tr:hover { 
+            background: rgba(59, 130, 246, 0.15) !important; 
+        }
+
+        html:not(.dark) th { 
+            background: #e2e8f0 !important; 
+            color: #0f172a !important; 
+            font-weight: 800 !important;
+            border-bottom: 2px solid #94a3b8 !important; 
+        }
+        html:not(.dark) tr {
+            border-bottom: 1px solid #e2e8f0 !important;
+        }
+        html:not(.dark) tr:hover { 
+            background: rgba(59, 130, 246, 0.08) !important; 
+        }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(150, 150, 150, 0.3); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(150, 150, 150, 0.5); }
+    
+/* ===================== FONDO ANIMADO: AURORA + CONSTELACIÓN ===================== */
+:root { --au1:#2b4fa8; --au2:#1f7a7a; --au3:#5b3f9e; --au4:#b5763a; --beam1:rgba(80,120,220,.14); --beam2:rgba(50,160,150,.11); }
+html:not(.dark) { --au1:#9db8f0; --au2:#9fd8d0; --au3:#c3b3ee; --au4:#f2c9a0; --beam1:rgba(90,130,230,.16); --beam2:rgba(60,170,160,.13); }
+.bg-scene { position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden;
+  background: radial-gradient(120% 90% at 50% 0%, #0e1a40 0%, #070c22 55%, #03050f 100%); transition: background .6s ease; }
+html:not(.dark) .bg-scene { background: radial-gradient(120% 90% at 50% 0%, #f8faff 0%, #e9eff9 55%, #dbe5f5 100%); }
+.beam { position:absolute; inset:-60%; filter:blur(50px);
+  background: conic-gradient(from 0deg at 50% 50%, transparent 0deg, var(--beam1) 55deg, transparent 120deg, var(--beam2) 215deg, transparent 300deg);
+  animation: beamSpin 80s linear infinite; }
+@keyframes beamSpin { to { transform: rotate(360deg); } }
+.aurora { position:absolute; width:70vw; height:70vw; max-width:1050px; max-height:1050px; border-radius:50%; filter:blur(90px); opacity:.55; will-change:transform; }
+html:not(.dark) .aurora { opacity:.7; }
+.a1 { background:radial-gradient(circle,var(--au1) 0%,transparent 65%); top:-28%; left:-16%; animation:drift1 26s ease-in-out infinite alternate; }
+.a2 { background:radial-gradient(circle,var(--au2) 0%,transparent 65%); bottom:-32%; right:-16%; animation:drift2 32s ease-in-out infinite alternate; }
+.a3 { background:radial-gradient(circle,var(--au3) 0%,transparent 65%); top:22%; left:34%; opacity:.4; animation:drift3 38s ease-in-out infinite alternate; }
+.a4 { background:radial-gradient(circle,var(--au4) 0%,transparent 65%); width:40vw; height:40vw; bottom:5%; left:-8%; opacity:.22; animation:drift2 44s ease-in-out infinite alternate-reverse; }
+@keyframes drift1 { 0%{transform:translate(0,0) scale(1)} 50%{transform:translate(18vw,10vh) scale(1.2)} 100%{transform:translate(6vw,22vh) scale(.95)} }
+@keyframes drift2 { 0%{transform:translate(0,0) scale(1)} 50%{transform:translate(-16vw,-12vh) scale(1.25)} 100%{transform:translate(-4vw,-24vh) scale(1)} }
+@keyframes drift3 { 0%{transform:translate(0,0) scale(1)} 50%{transform:translate(-14vw,12vh) scale(1.3)} 100%{transform:translate(12vw,-10vh) scale(.9)} }
+#bg-canvas { position:absolute; inset:0; }
+.vignette { position:absolute; inset:0; background:radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.5) 100%); }
+html:not(.dark) .vignette { background:radial-gradient(ellipse at center, transparent 65%, rgba(60,80,130,.12) 100%); }
+
+/* ===================== TARJETAS TRANSPARENTES ===================== */
+html.dark .exec-card {
+  background: linear-gradient(145deg, rgba(255,255,255,.075), rgba(255,255,255,.02)) !important;
+  backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid rgba(255,255,255,.14) !important;
+  box-shadow: 0 18px 40px -14px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.14);
+}
+html.dark .exec-card:hover { border-color: rgba(140,170,235,.5) !important; box-shadow: 0 24px 46px -14px rgba(0,0,0,.65), 0 0 0 1px rgba(140,170,235,.12); }
+html:not(.dark) .exec-card {
+  background: linear-gradient(145deg, rgba(255,255,255,.66), rgba(255,255,255,.34)) !important;
+  backdrop-filter: blur(14px) saturate(150%); -webkit-backdrop-filter: blur(14px) saturate(150%);
+  border: 1px solid rgba(255,255,255,.8) !important;
+  box-shadow: 0 14px 32px -12px rgba(30,50,110,.2), inset 0 1px 0 rgba(255,255,255,.9);
+}
+html:not(.dark) .exec-card:hover { border-color: rgba(80,120,210,.55) !important; background: linear-gradient(145deg, rgba(255,255,255,.8), rgba(255,255,255,.46)) !important; }
+
+html.dark .exec-sidebar, html.dark .exec-header { background: rgba(6,10,26,.42); backdrop-filter: blur(18px) saturate(130%); -webkit-backdrop-filter: blur(18px) saturate(130%); border-color: rgba(255,255,255,.08); }
+html:not(.dark) .exec-sidebar, html:not(.dark) .exec-header { background: rgba(255,255,255,.5); backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%); border-color: rgba(255,255,255,.75); }
+
+select.exec-card, input.exec-card { background-color: rgba(255,255,255,.06) !important; }
+html.dark select option { background:#0c1432; color:#f1f5f9; }
+
+html.dark th { background: rgba(255,255,255,.07) !important; color:#b6c3dc !important; border-bottom:2px solid rgba(255,255,255,.16) !important; }
+html.dark tr:hover { background: rgba(120,160,235,.14) !important; }
+html:not(.dark) th { background: rgba(255,255,255,.55) !important; }
+html:not(.dark) tr:hover { background: rgba(80,120,210,.1) !important; }
+
+/* ===================== ANIMACIONES ===================== */
+@keyframes cardIn { from { opacity:0; transform:translateY(30px) scale(.96); } to { opacity:1; transform:none; } }
+@keyframes bob { 0%,100% { translate:0 0; } 50% { translate:0 -5px; } }
+@keyframes sheen { 0%,55% { left:-60%; } 100% { left:140%; } }
+@keyframes rowIn { from { opacity:0; transform:translateX(-22px); } to { opacity:1; transform:none; } }
+main section .exec-card { animation: cardIn .85s cubic-bezier(.2,.8,.2,1) backwards; animation-delay: var(--d,0s); }
+main section .exec-card:nth-child(1){--d:.05s} main section .exec-card:nth-child(2){--d:.15s}
+main section .exec-card:nth-child(3){--d:.25s} main section .exec-card:nth-child(4){--d:.35s}
+main section .exec-card:nth-child(5){--d:.45s} main section .exec-card:nth-child(6){--d:.55s}
+#tab-dashboard > div.grid > .exec-card { animation: cardIn .85s cubic-bezier(.2,.8,.2,1) backwards, bob 6s ease-in-out infinite; animation-delay: var(--d,0s), calc(var(--d,0s) + 1s); }
+#tab-dashboard > div.grid > .exec-card::after { content:''; position:absolute; top:0; left:-60%; width:35%; height:100%; pointer-events:none;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.13), transparent); transform: skewX(-20deg); animation: sheen 7s ease-in-out infinite; animation-delay: calc(var(--d,0s) * 6); }
+.row-in { animation: rowIn .55s cubic-bezier(.2,.8,.2,1) backwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .beam, .aurora, main section .exec-card, .row-in, #tab-dashboard > div.grid > .exec-card::after, .logo-float { animation: none !important; }
+}
+
+:root { --au1:#2a4aa0; --au2:#1b7470; --au3:#5a3d96; --au4:#b0703a; }
+.bg-scene { background: radial-gradient(120% 90% at 50% 0%, #0b1536 0%, #060a1f 55%, #02040c 100%); }
+.aurora { opacity:.32; }
+html:not(.dark) .aurora { opacity:.5; }
+#smoke-canvas { position:absolute; inset:0; width:100%; height:100%; }
+
+body { display:block; }
+main { width:100%; height:100%; }
+.exec-sidebar { position:fixed !important; left:0; top:0; bottom:0; height:100%; z-index:60 !important; width:280px;
+  transform:translateX(-104%); visibility:hidden;
+  transition: transform .5s cubic-bezier(.2,.8,.2,1), visibility 0s linear .5s, box-shadow .5s, background .3s; box-shadow:none; }
+body.sb-open .exec-sidebar { transform:none; visibility:visible; transition: transform .5s cubic-bezier(.2,.8,.2,1), visibility 0s, box-shadow .5s, background .3s; box-shadow: 34px 0 70px -24px rgba(0,0,0,.65); }
+html.dark .exec-sidebar { background: rgba(6,10,28,.74); backdrop-filter: blur(26px) saturate(140%); -webkit-backdrop-filter: blur(26px) saturate(140%); }
+html:not(.dark) .exec-sidebar { background: rgba(255,255,255,.76); backdrop-filter: blur(26px) saturate(150%); -webkit-backdrop-filter: blur(26px) saturate(150%); }
+.sb-edge { position:fixed; left:0; top:0; bottom:0; width:12px; z-index:55; }
+.sb-scrim { position:fixed; inset:0; z-index:50; background:rgba(2,5,15,.5); opacity:0; pointer-events:none; transition:opacity .4s; }
+@media (max-width:767px) { body.sb-open .sb-scrim { opacity:1; pointer-events:auto; } }
+.sb-tab { position:fixed; left:0; top:50%; translate:0 -50%; width:26px; height:80px; z-index:65; cursor:pointer; padding:0;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; border-radius:0 18px 18px 0;
+  background: linear-gradient(160deg, rgba(135,170,245,.42), rgba(255,255,255,.07)); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border:1px solid rgba(255,255,255,.24); border-left:0; box-shadow: 8px 0 26px -8px rgba(0,0,0,.55);
+  transition: left .5s cubic-bezier(.2,.8,.2,1), width .25s ease, border-color .3s; animation: tabNudge 4.5s ease-in-out infinite; }
+.sb-tab:hover, .sb-tab:focus-visible { width:32px; outline:none; }
+.sb-tab span { display:block; width:12px; height:2px; border-radius:2px; background:#e8eefc; transition: transform .35s ease, opacity .25s ease; }
+.sb-tab span:nth-child(2) { animation: barPulse 2.4s ease-in-out infinite; }
+html:not(.dark) .sb-tab { background: linear-gradient(160deg, rgba(255,255,255,.85), rgba(120,155,235,.35)); border-color: rgba(255,255,255,.9); box-shadow: 8px 0 24px -10px rgba(30,50,110,.35); }
+html:not(.dark) .sb-tab span { background:#1e3a8a; }
+body.sb-open .sb-tab { left:280px; animation:none; }
+body.sb-open .sb-tab span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+body.sb-open .sb-tab span:nth-child(2) { opacity:0; animation:none; }
+body.sb-open .sb-tab span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+body.sb-pinned .sb-tab { border-color: rgba(234,180,79,.8); }
+@keyframes tabNudge { 0%,72%,100% { transform:translateX(0); } 80% { transform:translateX(6px); } 88% { transform:translateX(0); } 94% { transform:translateX(3px); } }
+@keyframes barPulse { 0%,100% { width:12px; } 50% { width:7px; } }
+body.sb-open .nav-btn { animation: navIn .5s cubic-bezier(.2,.8,.2,1) backwards; animation-delay: calc(var(--i,0) * 55ms + .12s); }
+@keyframes navIn { from { opacity:0; transform:translateX(-26px); } to { opacity:1; transform:none; } }
+main > div.overflow-y-auto { padding-left: 2.6rem !important; }
+.exec-header { padding-left: 2.8rem !important; }
+
+/* --- Título con brillo --- */
+html.dark #top-header h2 { background: linear-gradient(90deg,#f1f5f9 0%,#a8c0f4 35%,#f4d9a6 55%,#f1f5f9 80%); background-size:220% auto;
+  -webkit-background-clip:text; background-clip:text; color:transparent !important; animation: textShine 9s linear infinite; }
+@keyframes textShine { to { background-position: 220% center; } }
+
+/* --- Tarjetas: entrada 3D, foco de luz, ripple, inclinación --- */
+@keyframes cardIn { from { opacity:0; transform: perspective(900px) translateY(36px) rotateX(16deg) scale(.95); } to { opacity:1; transform: perspective(900px) translateY(0) rotateX(0deg) scale(1); } }
+.exec-card::before { content:''; position:absolute; inset:0; border-radius:inherit; pointer-events:none; opacity:0; transition:opacity .35s;
+  background: radial-gradient(460px circle at var(--mx,50%) var(--my,50%), rgba(190,210,255,.16), transparent 62%); }
+html:not(.dark) .exec-card::before { background: radial-gradient(460px circle at var(--mx,50%) var(--my,50%), rgba(255,255,255,.75), transparent 62%); }
+.exec-card:hover::before { opacity:1; }
+.exec-card.tilting { transition: transform .12s ease-out, border-color .3s, box-shadow .3s, background .3s !important; will-change: transform; }
+
+/* Tarjetas con gráficos: quietas, sin rebote ni inclinación */
+.chart-card, .chart-card:hover, .chart-card.tilting, #tab-lineas .exec-card, #tab-lineas .exec-card:hover, #tab-lineas .exec-card.tilting { transform:none !important; translate:none !important; }
+#tab-dashboard > div.grid > .chart-card { animation: cardIn .85s cubic-bezier(.2,.8,.2,1) backwards !important; }
+.ripple-layer { position:absolute; inset:0; border-radius:inherit; overflow:hidden; pointer-events:none; z-index:3; }
+.ripple { position:absolute; width:22px; height:22px; border-radius:50%; transform:translate(-50%,-50%) scale(0);
+  background: radial-gradient(circle, rgba(170,200,255,.55), rgba(170,200,255,0) 70%); animation: ripple .9s ease-out forwards; }
+html:not(.dark) .ripple { background: radial-gradient(circle, rgba(70,110,210,.4), rgba(70,110,210,0) 70%); }
+@keyframes ripple { to { transform:translate(-50%,-50%) scale(30); opacity:0; } }
+
+/* --- KPIs con color propio --- */
+#tab-dashboard > div.grid > .exec-card:nth-child(1) { --acc:106,155,240; }
+#tab-dashboard > div.grid > .exec-card:nth-child(2) { --acc:234,180,79; }
+#tab-dashboard > div.grid > .exec-card:nth-child(3) { --acc:79,184,168; }
+#tab-dashboard > div.grid > .exec-card:nth-child(4) { --acc:217,96,122; }
+html.dark #tab-dashboard > div.grid > .exec-card { background: linear-gradient(145deg, rgba(var(--acc),.26), rgba(255,255,255,.015) 75%) !important; border-color: rgba(var(--acc),.38) !important; }
+html:not(.dark) #tab-dashboard > div.grid > .exec-card { background: linear-gradient(145deg, rgba(var(--acc),.32), rgba(255,255,255,.4) 75%) !important; border-color: rgba(var(--acc),.5) !important; }
+
+/* --- Tablas transparentes con degradé --- */
+html.dark th { background: linear-gradient(180deg, rgba(120,160,235,.34), rgba(120,160,235,.05)) !important; color:#c9d6f0 !important; }
+html:not(.dark) th { background: linear-gradient(180deg, rgba(80,120,210,.3), rgba(80,120,210,.04)) !important; color:#0f1f4d !important; }
+tbody tr { transition: background .3s ease, box-shadow .3s ease; }
+html.dark tbody tr:nth-child(odd) { background: linear-gradient(90deg, rgba(255,255,255,.06), rgba(255,255,255,0) 85%) !important; }
+html:not(.dark) tbody tr:nth-child(odd) { background: linear-gradient(90deg, rgba(255,255,255,.55), rgba(255,255,255,0) 85%) !important; }
+html.dark tbody tr:hover { background: linear-gradient(90deg, rgba(130,170,245,.3), rgba(130,170,245,.03)) !important; box-shadow: inset 3px 0 0 #9bbcf8; }
+html:not(.dark) tbody tr:hover { background: linear-gradient(90deg, rgba(80,120,210,.24), rgba(80,120,210,.02)) !important; box-shadow: inset 3px 0 0 #3b63c4; }
+
+/* ===== FONDOS CON IMAGEN: noche / día ===== */
+.bg-photo { position:absolute; inset:-4%; background-size:cover; background-position:center; opacity:0; transition:opacity .9s ease; animation:photoDrift 45s ease-in-out infinite alternate; will-change:transform; }
+.bg-photo.night { background-image:url("https://i.postimg.cc/k4CSTTwG/Whats-App-Image-2026-10-30-at-16-54-07.jpg"); }
+.bg-photo.day { background-image:url("https://i.postimg.cc/s2zSmVV5/image.png"); }
+.bg-photo::after { content:''; position:absolute; inset:0; }
+.bg-photo.night::after { background:linear-gradient(180deg, rgba(2,5,16,.42), rgba(2,5,16,.64)); }
+.bg-photo.day::after { background:linear-gradient(180deg, rgba(244,248,255,.34), rgba(236,242,252,.2)); }
+html.dark .bg-photo.night { opacity:1; }
+html:not(.dark) .bg-photo.day { opacity:1; }
+@keyframes photoDrift { from { transform:scale(1.02) translate(0,0); } to { transform:scale(1.1) translate(-1.5%,-1%); } }
+.aurora { opacity:.2 !important; }
+@media (prefers-reduced-motion: reduce) { .bg-photo { animation:none !important; } }
+
+.filter-pill-active {
+    background: linear-gradient(135deg, #f97316 0%, #ea580c 100%) !important;
+    color: #ffffff !important;
+    font-weight: 900 !important;
+    box-shadow: 0 4px 14px rgba(234, 88, 12, 0.45) !important;
+    border-color: rgba(251, 146, 60, 0.8) !important;
+}
+    </style>
+</head>
+<body id="body-container" class="h-full w-full flex overflow-hidden bg-[#030712] text-slate-100 dark:bg-[#030712] dark:text-slate-100">
+    <div class="sb-edge" id="sb-edge"></div>
+    <button class="sb-tab" id="sb-tab" aria-label="Abrir menú de navegación" title="Menú"><span></span><span></span><span></span></button>
+    <div class="sb-scrim" id="sb-scrim"></div>
+
+    <div class="bg-scene">
+        <div class="bg-photo night"></div>
+        <div class="bg-photo day"></div>
+        <div class="beam"></div>
+        <div class="aurora a1"></div><div class="aurora a2"></div><div class="aurora a3"></div><div class="aurora a4"></div>
+        <canvas id="smoke-canvas"></canvas>
+        <canvas id="bg-canvas"></canvas>
+        <div class="vignette"></div>
+    </div>
+
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 exec-card px-4 py-3 rounded-xl shadow-xl flex items-center space-x-3 border border-slate-700 dark:border-slate-700">
+        <i class="fa-solid fa-circle-check text-blue-500 text-lg"></i>
+        <span id="toast-message" class="text-xs font-bold text-slate-800 dark:text-white"></span>
+    </div>
+
+    <!-- Barra Lateral de Navegación -->
+    <aside id="sidebar" class="exec-sidebar">
+        <div class="p-5 border-b border-slate-200 dark:border-slate-800/80 flex items-center space-x-3">
+            <img src="https://i.postimg.cc/gcXwvFGg/Whats-App-Image-2026-10-30-at-16-54-07-1-removebg-preview.png" alt="Logo" onerror="this.style.visibility='hidden'" class="w-14 h-14 object-contain logo-float filter drop-shadow-[0_0_10px_rgba(59,130,246,0.5)]">
+            <div>
+                <h1 class="font-black text-xs tracking-wider uppercase text-slate-900 dark:text-white">DIRECCIÓN GENERAL</h1>
+                <p class="text-[11px] font-extrabold text-blue-600 dark:text-blue-400">DE INVESTIGACIONES</p>
+            </div>
+        </div>
+
+        <div class="px-4 pt-4">
+            <button onclick="toggleTheme()" class="w-full py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-between transition border shadow-sm exec-card text-slate-800 dark:text-slate-200 hover:border-blue-500 uppercase cursor-pointer">
+                <span class="flex items-center space-x-2.5">
+                    <i id="theme-icon" class="fa-solid fa-moon text-blue-500 text-sm"></i>
+                    <span id="theme-text">Modo Noche</span>
+                </span>
+                <span id="theme-badge" class="text-[10px] tracking-wider px-2 py-0.5 rounded-md font-bold bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300">TEMA</span>
+            </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto px-4 py-4 space-y-5">
+            <div>
+                <p class="text-[10px] font-extrabold uppercase tracking-wider px-2 mb-2 text-slate-500 dark:text-slate-400">PANEL OPERATIVO</p>
+                <nav class="space-y-1">
+                    <button onclick="switchTab('dashboard')" id="btn-dashboard" class="nav-btn uppercase w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl text-xs font-bold transition-all bg-blue-600 text-white shadow-lg shadow-blue-600/30">
+                        <i class="fa-solid fa-chart-pie w-5 text-center"></i>
+                        <span>GRÁFICOS GENERALES</span>
+                    </button>
+                    <button onclick="switchTab('lineas')" id="btn-lineas" class="nav-btn uppercase w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-800/50">
+                        <i class="fa-solid fa-chart-line w-5 text-center"></i>
+                        <span>GRÁFICOS COMPARATIVOS</span>
+                    </button>
+                    <button onclick="switchTab('total')" id="btn-total" class="nav-btn uppercase w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-800/50">
+                        <i class="fa-solid fa-file-invoice w-5 text-center"></i>
+                        <span>CUADRO TOTAL GENERAL</span>
+                    </button>
+                </nav>
+            </div>
+
+            <div>
+                <p class="text-[10px] font-extrabold uppercase tracking-wider px-2 mb-2 text-slate-500 dark:text-slate-400">ANÁLISIS Y GEOGRAFÍA</p>
+                <nav class="space-y-1">
+                    <button onclick="switchTab('mapa')" id="btn-mapa" class="nav-btn uppercase w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-800/50">
+                        <i class="fa-solid fa-map-location-dot w-5 text-center"></i>
+                        <span>UBICACIÓN (MAPA JUJUY)</span>
+                    </button>
+                </nav>
+            </div>
+
+            <div>
+                <p class="text-[10px] font-extrabold uppercase tracking-wider px-2 mb-2 text-slate-500 dark:text-slate-400">INSTITUCIONAL</p>
+                <nav class="space-y-1">
+                    <button onclick="switchTab('contacto')" id="btn-contacto" class="nav-btn uppercase w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-800/50">
+                        <i class="fa-solid fa-address-book w-5 text-center"></i>
+                        <span>CONTACTO INSTITUCIONAL</span>
+                    </button>
+                </nav>
+            </div>
+        </div>
+
+        <div class="p-4 border-t border-slate-200 dark:border-slate-800/80 text-center">
+            <p class="text-[11px] font-extrabold text-slate-900 dark:text-white uppercase tracking-wider">ENERO - DICIEMBRE 2026</p>
+            <p class="text-[10px] font-bold text-slate-500 dark:text-slate-400 mt-0.5 uppercase">POLICÍA DE LA PROVINCIA DE JUJUY</p>
+        </div>
+    </aside>
+
+    <main class="flex-1 flex flex-col h-full overflow-hidden relative z-10">
+        <header id="top-header" class="exec-header">
+            <div class="flex items-center space-x-3 md:space-x-4">
+                <img src="https://i.postimg.cc/gcXwvFGg/Whats-App-Image-2026-10-30-at-16-54-07-1-removebg-preview.png" alt="Logo DGI" onerror="this.style.visibility='hidden'" class="w-12 h-12 md:w-14 md:h-14 object-contain logo-float filter drop-shadow-[0_0_10px_rgba(59,130,246,0.5)]">
+                <div>
+                    <h2 class="text-xs sm:text-sm md:text-base font-black tracking-wide uppercase text-slate-900 dark:text-white">DIRECCIÓN GENERAL DE INVESTIGACIONES</h2>
+                    <p id="header-subtitle" class="text-[10px] sm:text-[11px] text-blue-700 dark:text-blue-400 font-bold tracking-wide">Sistema Integral de Monitoreo y Estadísticas Operativas - Enero a Diciembre 2026</p>
+                </div>
+            </div>
+            <!-- FECHA Y HORA EN TIEMPO REAL -->
+            <div class="flex items-center space-x-2.5 px-3 py-1.5 rounded-xl border border-blue-400/40 bg-blue-500/10 dark:bg-blue-500/15 backdrop-blur-md shadow-inner">
+                <i class="fa-regular fa-clock text-blue-500 text-xs animate-pulse"></i>
+                <div class="flex flex-col text-right">
+                    <span id="live-time" class="text-xs font-black tracking-wider text-blue-700 dark:text-blue-300 font-['JetBrains_Mono',monospace]">--:--:--</span>
+                    <span id="live-date" class="text-[9px] font-extrabold uppercase text-slate-600 dark:text-slate-400 tracking-wider">--/--/----</span>
+                </div>
+            </div>
+        </header>
+
+        <div class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6">
+            
+            <!-- VISTA 1: DASHBOARD GENERAL -->
+            <section id="tab-dashboard" class="space-y-6">
+
+                <!-- BARRA DE FILTROS SUPERIOR -->
+                <div class="exec-card rounded-2xl p-4 sm:p-5 border border-slate-300 dark:border-slate-700/60 space-y-4">
+                    <!-- Fila 2: Filtrar Período por Mes (Afecta sólo a las tarjetas numéricas superiores) -->
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center space-x-2 text-xs font-black uppercase text-slate-900 dark:text-white">
+                            <i class="fa-solid fa-calendar-days text-blue-500 text-sm"></i>
+                            <span>FILTRAR PERÍODO POR MES:</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <button onclick="setDashboardMonth('total')" id="btn-month-total" class="filter-pill-active px-3 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer">
+                                ★ TOTAL GENERAL
+                            </button>
+                            <button onclick="setDashboardMonth(0)" id="btn-month-0" class="px-2.5 py-1 text-xs font-bold rounded-lg transition-all bg-slate-200/80 dark:bg-slate-900/80 text-slate-700 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-800 cursor-pointer">Ene</button>
+                            <button onclick="setDashboardMonth(1)" id="btn-month-1" class="px-2.5 py-1 text-xs font-bold rounded-lg transition-all bg-slate-200/80 dark:bg-slate-900/80 text-slate-700 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-800 cursor-pointer">Feb</button>
+                            <button onclick="setDashboardMonth(2)" id="btn-month-2" class="px-2.5 py-1 text-xs font-bold rounded-lg transition-all bg-slate-200/80 dark:bg-slate-900/80 text-slate-700 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-800 cursor-pointer">Mar</button>
+                            <button onclick="setDashboardMonth(3)" id="btn-month-3" class="px-2.5 py-1 text-xs font-bold rounded-lg transition-all bg-slate-200/80 dark:bg-slate-900/80 text-slate-700 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-800 cursor-pointer">Abr</button>
+                            <button onclick="setDashboardMonth(4)" id="btn-month-4" class="px-2.5 py-1 text-xs font-bold rounded-lg transition-all bg-slate-200/80 dark:bg-slate-900/80 text-slate-700 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-800 cursor-pointer">May</button>
+                            <button onclick="setDashboardMonth(5)" id="btn-month-5" class="px-2.5 py-1 text-xs font-bold rounded-lg transition-all bg-slate-200/80 dark:bg-slate-900/80 text-slate-700 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-800 cursor-pointer">Jun</button>
+                            <button onclick="setDashboardMonth(6)" id="btn-month-6" class="px-2.5 py-1 text-xs font-bold rounded-lg transition-all bg-slate-200/80 dark:bg-slate-900/80 text-slate-700 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-800 cursor-pointer">Jul</button>
+                            <button onclick="setDashboardMonth(7)" id="btn-month-7" class="px-2.5 py-1 text-xs font-bold rounded-lg transition-all bg-slate-200/80 dark:bg-slate-900/80 text-slate-700 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-800 cursor-pointer">Ago</button>
+                            <button onclick="setDashboardMonth(8)" id="btn-month-8" class="px-2.5 py-1 text-xs font-bold rounded-lg transition-all bg-slate-200/80 dark:bg-slate-900/80 text-slate-700 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-800 cursor-pointer">Sep</button>
+                            <button onclick="setDashboardMonth(9)" id="btn-month-9" class="px-2.5 py-1 text-xs font-bold rounded-lg transition-all bg-slate-200/80 dark:bg-slate-900/80 text-slate-700 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-800 cursor-pointer">Oct</button>
+                            <button onclick="setDashboardMonth(10)" id="btn-month-10" class="px-2.5 py-1 text-xs font-bold rounded-lg transition-all bg-slate-200/80 dark:bg-slate-900/80 text-slate-700 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-800 cursor-pointer">Nov</button>
+                            <button onclick="setDashboardMonth(11)" id="btn-month-11" class="px-2.5 py-1 text-xs font-bold rounded-lg transition-all bg-slate-200/80 dark:bg-slate-900/80 text-slate-700 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-800 cursor-pointer">Dic</button>
+                        </div>
+                        <div class="px-3.5 py-1.5 rounded-xl border border-amber-500/60 bg-amber-500/10 text-amber-500 font-black text-xs uppercase tracking-wider" id="active-month-badge">
+                            PERÍODO: ACUMULADO TOTAL
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tarjetas KPI Principales (NÚMEROS FIJOS SIN ANIMACIÓN MOLESTA AL CLIC) -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                    
+                    <div class="exec-card rounded-2xl p-5 relative overflow-hidden group border border-slate-300 dark:border-slate-700/60">
+                        <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-400">Allanamientos Totales</p>
+                        <div class="flex items-baseline justify-between mt-2 relative z-10">
+                            <h3 id="kpi-allanamientos" class="text-3xl font-black text-slate-950 dark:text-white">960</h3>
+                            <span id="kpi-allanamientos-tag" class="text-[11px] font-black px-2 py-0.5 rounded-md bg-blue-100 text-blue-700 border border-blue-300 dark:bg-blue-500/20 dark:text-blue-400 dark:border-blue-500/30">Domiciliarios</span>
+                        </div>
+                    </div>
+
+                    <div class="exec-card rounded-2xl p-5 relative overflow-hidden group border border-slate-300 dark:border-slate-700/60">
+                        <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-400">Personas Detenidas</p>
+                        <div class="flex items-baseline justify-between mt-2 relative z-10">
+                            <h3 id="kpi-detenidos" class="text-3xl font-black text-slate-950 dark:text-white">1,297</h3>
+                            <span id="kpi-detenidos-tag" class="text-[11px] font-black px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-700 border border-indigo-300 dark:bg-indigo-500/20 dark:text-indigo-400 dark:border-indigo-500/30">Causa Judicial</span>
+                        </div>
+                    </div>
+
+                    <div class="exec-card rounded-2xl p-5 relative overflow-hidden group border border-slate-300 dark:border-slate-700/60">
+                        <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-400">Secuestros Varios</p>
+                        <div class="flex items-baseline justify-between mt-2 relative z-10">
+                            <h3 id="kpi-secuestros" class="text-3xl font-black text-slate-950 dark:text-white">8,737</h3>
+                            <span id="kpi-secuestros-tag" class="text-[11px] font-black px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-500/20 dark:text-emerald-400 dark:border-emerald-500/30">Pico Octubre</span>
+                        </div>
+                    </div>
+
+                    <div class="exec-card rounded-2xl p-5 relative overflow-hidden group border border-slate-300 dark:border-slate-700/60">
+                        <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-400">Denuncias Recepcionadas</p>
+                        <div class="flex items-baseline justify-between mt-2 relative z-10">
+                            <h3 id="kpi-denuncias" class="text-3xl font-black text-slate-950 dark:text-white">7,281</h3>
+                            <span id="kpi-denuncias-tag" class="text-[11px] font-black px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-500/20 dark:text-amber-400 dark:border-amber-500/30">Acumulado</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Gráficos del Dashboard ORIGINALES (10 Meses completos y limpios de /10 o /100) -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="exec-card chart-card rounded-2xl p-6 flex flex-col">
+                        <h3 class="font-black text-xs uppercase tracking-wider mb-1 text-slate-950 dark:text-white">Ítems 1 y 2: Operativos y Detenciones</h3>
+                        <p class="text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-4">Evolución mensual de allanamientos vs personas aprehendidas</p>
+                        <div class="relative flex-none w-full h-[clamp(220px,28vh,260px)]">
+                            <canvas id="chartAllanamientosDetenidos"></canvas>
+                        </div>
+                        <div class="chart-summary mt-4 pt-3 border-t border-slate-300/40 dark:border-white/10 text-[12px] leading-relaxed text-slate-700 dark:text-slate-200" data-for="c1"></div>
+                    </div>
+                    <div class="exec-card chart-card rounded-2xl p-6 flex flex-col">
+                        <h3 class="font-black text-xs uppercase tracking-wider mb-1 text-slate-950 dark:text-white">Ítems 6 y 7: Secuestros Vehiculares</h3>
+                        <p class="text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-4">Recuperación de autos y motovehículos</p>
+                        <div class="relative flex-none w-full h-[clamp(220px,28vh,260px)]">
+                            <canvas id="chartVehiculos"></canvas>
+                        </div>
+                        <div class="chart-summary mt-4 pt-3 border-t border-slate-300/40 dark:border-white/10 text-[12px] leading-relaxed text-slate-700 dark:text-slate-200" data-for="c3"></div>
+                    </div>
+                    <div class="exec-card chart-card rounded-2xl p-6 flex flex-col">
+                        <h3 class="font-black text-xs uppercase tracking-wider mb-1 text-slate-950 dark:text-white">Ítems 3 y 4: Consultas SIFCOP</h3>
+                        <p class="text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-4">Verificación de personas y automotores a nivel provincial</p>
+                        <div class="relative flex-none w-full h-[clamp(220px,28vh,260px)]">
+                            <canvas id="chartSifcop"></canvas>
+                        </div>
+                        <div class="chart-summary mt-4 pt-3 border-t border-slate-300/40 dark:border-white/10 text-[12px] leading-relaxed text-slate-700 dark:text-slate-200" data-for="c2"></div>
+                    </div>
+                    <div class="exec-card chart-card rounded-2xl p-6 flex flex-col">
+                        <h3 class="font-black text-xs uppercase tracking-wider mb-1 text-slate-950 dark:text-white">Ítems 11 y 13: Prevención y Denuncias</h3>
+                        <p class="text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-4">Servicios preventivos y denuncias recepcionadas</p>
+                        <div class="relative flex-none w-full h-[clamp(220px,28vh,260px)]">
+                            <canvas id="chartDenunciasPrev"></canvas>
+                        </div>
+                        <div class="chart-summary mt-4 pt-3 border-t border-slate-300/40 dark:border-white/10 text-[12px] leading-relaxed text-slate-700 dark:text-slate-200" data-for="c4"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VISTA 4: TOTAL GENERAL -->
+            <section id="tab-total" class="space-y-6 hidden">
+                <div class="exec-card rounded-2xl p-6">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+                        <div>
+                            <h3 class="font-black text-sm uppercase text-slate-950 dark:text-white">Cuadro Consolidado General (Capital - Interior)</h3>
+                            <p class="text-[11px] font-medium text-slate-600 dark:text-slate-400">Total de Capital e Interior de los 14 ítems operativos</p>
+                        </div>
+                        <input type="text" id="search-tot" onkeyup="filterTable('table-tot', 'search-tot')" placeholder="Buscar indicador..." class="exec-card px-3.5 py-2 rounded-xl text-xs font-semibold focus:outline-none w-full sm:w-64 border border-slate-300 dark:border-slate-700 text-slate-950 dark:text-white placeholder-slate-400">
+                    </div>
+                    <div class="overflow-x-auto rounded-xl border border-slate-300 dark:border-slate-700/60 shadow-sm">
+                        <table id="table-tot" class="w-full text-left text-xs text-slate-900 dark:text-slate-200">
+                            <thead class="uppercase font-bold border-b">
+                                <tr>
+                                    <th class="px-4 py-3">N°</th>
+                                    <th class="px-4 py-3">Indicador / Ítem Operativo</th>
+                                    <th class="px-3 py-3 text-center">Ene</th>
+                                    <th class="px-3 py-3 text-center">Feb</th>
+                                    <th class="px-3 py-3 text-center">Mar</th>
+                                    <th class="px-3 py-3 text-center">Abr</th>
+                                    <th class="px-3 py-3 text-center">May</th>
+                                    <th class="px-3 py-3 text-center">Jun</th>
+                                    <th class="px-3 py-3 text-center">Jul</th>
+                                    <th class="px-3 py-3 text-center">Ago</th>
+                                    <th class="px-3 py-3 text-center">Sep</th>
+                                    <th class="px-3 py-3 text-center">Oct</th>
+                                    <th class="px-3 py-3 text-center">Nov</th>
+                                    <th class="px-3 py-3 text-center">Dic</th>
+                                    <th class="px-4 py-3 text-right font-black text-blue-700 dark:text-blue-400">TOTAL</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200 dark:divide-slate-700/40" id="tbody-tot"></tbody>
+                        </table>
+                    </div>
+                    
+                </div>
+            </section>
+
+            <!-- VISTA 5: MAPA INSTITUCIONAL -->
+            <section id="tab-mapa" class="space-y-6 hidden">
+                <div class="exec-card rounded-2xl p-6 md:p-8 space-y-6 max-w-4xl mx-auto">
+                    <div class="text-center">
+                        <h3 class="font-black text-sm md:text-base uppercase text-slate-950 dark:text-white">UBICACIÓN INSTITUCIONAL</h3>
+                        <p class="text-xs font-semibold text-slate-700 dark:text-slate-300 mt-1">Dirección General de Investigaciones - San Salvador de Jujuy</p>
+                        <p class="text-[11px] font-bold text-blue-600 dark:text-blue-400 mt-0.5">Av. Ricardo Balbín 1015, B° Centro</p>
+                    </div>
+
+                    <div class="flex flex-col items-center">
+                        <div class="rounded-2xl overflow-hidden border border-slate-300 dark:border-slate-700 shadow-2xl w-full bg-slate-900/10 dark:bg-slate-900/60 p-2 sm:p-3">
+                            <img src="https://i.postimg.cc/k4CSTTwG/Whats-App-Image-2026-10-30-at-16-54-07.jpg" alt="Registro Institucional DGI" loading="lazy" onerror="this.closest('div').style.display='none'" class="w-full h-auto max-h-[500px] object-cover rounded-xl shadow-inner">
+                        </div>
+                    </div>
+
+                    <div class="flex justify-center pt-2">
+                        <a href="https://maps.app.goo.gl/Gr1fQhsUsKis9sRH7" target="_blank" class="exec-card px-6 py-3 rounded-xl text-xs sm:text-sm font-extrabold text-blue-600 dark:text-blue-400 hover:text-white hover:bg-blue-600 dark:hover:bg-blue-600 border border-blue-500/40 shadow-lg shadow-blue-500/10 transition-all flex items-center space-x-3 cursor-pointer">
+                            <i class="fa-solid fa-map-location-dot text-base"></i>
+                            <span>ABRIR UBICACIÓN EXACTA EN GOOGLE MAPS</span>
+                            <i class="fa-solid fa-arrow-up-right-from-square text-[11px] opacity-75"></i>
+                        </a>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VISTA 6: COMPARATIVA EN LÍNEAS / BARRAS -->
+            <section id="tab-lineas" class="space-y-6 hidden">
+                <div class="exec-card rounded-2xl p-6">
+                    <div class="mb-6">
+                        <h3 class="font-black text-sm uppercase text-slate-950 dark:text-white">Gráficos Comparativos</h3>
+                        <p class="text-[11px] font-medium text-slate-600 dark:text-slate-400">Configure de forma independiente la Curva 1 y la Curva 2 con sus propios selectores</p>
+                    </div>
+
+                    <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-200 dark:border-slate-800">
+                        <div class="flex items-center space-x-2.5">
+                            <span class="text-xs font-black text-slate-800 dark:text-slate-200 uppercase">Visualización:</span>
+                            <div class="inline-flex rounded-xl p-1 bg-slate-200/80 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 shadow-inner">
+                                <button type="button" id="btn-chart-type-bar" onclick="setChartDisplayType('bar')" class="px-4 py-1.5 text-xs font-black rounded-lg transition-all bg-blue-600 text-white shadow-md flex items-center space-x-1.5 cursor-pointer">
+                                    <i class="fa-solid fa-chart-column text-[11px]"></i>
+                                    <span>Barras</span>
+                                </button>
+                                <button type="button" id="btn-chart-type-line" onclick="setChartDisplayType('line')" class="px-4 py-1.5 text-xs font-bold rounded-lg transition-all text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white flex items-center space-x-1.5 cursor-pointer">
+                                    <i class="fa-solid fa-chart-line text-[11px]"></i>
+                                    <span>Líneas</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                        <div class="exec-card p-5 rounded-2xl border border-slate-300 dark:border-slate-700/60 space-y-4">
+                            <div class="flex items-center space-x-2 border-b border-slate-200 dark:border-slate-700/60 pb-3">
+                                <span class="w-3 h-3 rounded-full bg-blue-600 shadow-md"></span>
+                                <h4 class="text-xs font-black uppercase text-slate-900 dark:text-white">Curva 1 (Izquierda)</h4>
+                            </div>
+                            <div class="flex flex-col space-y-1.5">
+                                <label class="text-[10px] uppercase font-bold text-slate-600 dark:text-slate-400">Seleccionar Ítem</label>
+                                <select id="line-item-1" onchange="updateLineChart()" class="exec-card px-3 py-2 rounded-xl text-xs font-semibold focus:outline-none border border-slate-300 dark:border-slate-700/60 text-slate-900 dark:text-white bg-slate-50 dark:bg-[#0f172a]">
+                                    <option value="1">1. Allanamientos y registros domiciliarios</option>
+                                    <option value="2" selected>2. Personas detenidas / aprehendidas</option>
+                                    <option value="3">3. Consultas de personas por SIFCOP</option>
+                                    <option value="4">4. Consultas autos/motos por SIFCOP y DNRPA</option>
+                                    <option value="5">5. Secuestros varios (bicicletas, electrodomésticos, etc.)</option>
+                                    <option value="6">6. Secuestros de vehículos</option>
+                                    <option value="7">7. Secuestros de motovehículos</option>
+                                    <option value="8">8. Comisiones realizadas por oficio/resolución</option>
+                                    <option value="9">9. Búsquedas de personas</option>
+                                    <option value="10">10. Personas extraditadas</option>
+                                    <option value="11">11. Servicios de prevención</option>
+                                    <option value="12">12. Secuestro de celulares</option>
+                                    <option value="13">13. Denuncias recepcionadas</option>
+                                    <option value="14">14. Exptes. elevados solicitando medidas</option>
+                                </select>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div class="flex flex-col space-y-1.5">
+                                    <label class="text-[10px] uppercase font-bold text-slate-600 dark:text-slate-400">Jurisdicción</label>
+                                    <select id="line-jur-1" onchange="updateLineChart()" class="exec-card px-3 py-2 rounded-xl text-xs font-semibold focus:outline-none border border-slate-300 dark:border-slate-700/60 text-slate-900 dark:text-white bg-slate-50 dark:bg-[#0f172a]">
+                                        <option value="total">Total General</option>
+                                    </select>
+                                </div>
+                                <div class="flex flex-col space-y-1.5">
+                                    <label class="text-[10px] uppercase font-bold text-slate-600 dark:text-slate-400">Temporalidad</label>
+                                    <select id="line-mode-1" onchange="updateLineChart()" class="exec-card px-3 py-2 rounded-xl text-xs font-semibold focus:outline-none border border-slate-300 dark:border-slate-700/60 text-slate-900 dark:text-white bg-slate-50 dark:bg-[#0f172a]">
+                                        <option value="meses">Evolución Mensual (Ene-Dic)</option>
+                                        <option value="totales">Total Acumulado</option>
+                                        <option value="0">Enero</option>
+                                        <option value="1">Febrero</option>
+                                        <option value="2">Marzo</option>
+                                        <option value="3">Abril</option>
+                                        <option value="4">Mayo</option>
+                                        <option value="5">Junio</option>
+                                        <option value="6">Julio</option>
+                                        <option value="7">Agosto</option>
+                                        <option value="8">Septiembre</option>
+                                        <option value="9">Octubre</option>
+                                        <option value="10">Noviembre</option>
+                                        <option value="11">Diciembre</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="exec-card p-5 rounded-2xl border border-slate-300 dark:border-slate-700/60 space-y-4">
+                            <div class="flex items-center space-x-2 border-b border-slate-200 dark:border-slate-700/60 pb-3">
+                                <span class="w-3 h-3 rounded-full bg-violet-600 shadow-md"></span>
+                                <h4 class="text-xs font-black uppercase text-slate-900 dark:text-white">Curva 2 (Derecha - Comparativa)</h4>
+                            </div>
+                            <div class="flex flex-col space-y-1.5">
+                                <label class="text-[10px] uppercase font-bold text-slate-600 dark:text-slate-400">Seleccionar Ítem</label>
+                                <select id="line-item-2" onchange="updateLineChart()" class="exec-card px-3 py-2 rounded-xl text-xs font-semibold focus:outline-none border border-slate-300 dark:border-slate-700/60 text-slate-900 dark:text-white bg-slate-50 dark:bg-[#0f172a]">
+                                    <option value="1">1. Allanamientos y registros domiciliarios</option>
+                                    <option value="2">2. Personas detenidas / aprehendidas</option>
+                                    <option value="3">3. Consultas de personas por SIFCOP</option>
+                                    <option value="4">4. Consultas autos/motos por SIFCOP y DNRPA</option>
+                                    <option value="5" selected>5. Secuestros varios (bicicletas, electrodomésticos, etc.)</option>
+                                    <option value="6">6. Secuestros de vehículos</option>
+                                    <option value="7">7. Secuestros de motovehículos</option>
+                                    <option value="8">8. Comisiones realizadas por oficio/resolución</option>
+                                    <option value="9">9. Búsquedas de personas</option>
+                                    <option value="10">10. Personas extraditadas</option>
+                                    <option value="11">11. Servicios de prevención</option>
+                                    <option value="12">12. Secuestro de celulares</option>
+                                    <option value="13">13. Denuncias recepcionadas</option>
+                                    <option value="14">14. Exptes. elevados solicitando medidas</option>
+                                </select>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div class="flex flex-col space-y-1.5">
+                                    <label class="text-[10px] uppercase font-bold text-slate-600 dark:text-slate-400">Jurisdicción</label>
+                                    <select id="line-jur-2" onchange="updateLineChart()" class="exec-card px-3 py-2 rounded-xl text-xs font-semibold focus:outline-none border border-slate-300 dark:border-slate-700/60 text-slate-900 dark:text-white bg-slate-50 dark:bg-[#0f172a]">
+                                        <option value="total">Total General</option>
+                                    </select>
+                                </div>
+                                <div class="flex flex-col space-y-1.5">
+                                    <label class="text-[10px] uppercase font-bold text-slate-600 dark:text-slate-400">Temporalidad</label>
+                                    <select id="line-mode-2" onchange="updateLineChart()" class="exec-card px-3 py-2 rounded-xl text-xs font-semibold focus:outline-none border border-slate-300 dark:border-slate-700/60 text-slate-900 dark:text-white bg-slate-50 dark:bg-[#0f172a]">
+                                        <option value="meses">Evolución Mensual (Ene-Dic)</option>
+                                        <option value="totales">Total Acumulado</option>
+                                        <option value="0">Enero</option>
+                                        <option value="1">Febrero</option>
+                                        <option value="2">Marzo</option>
+                                        <option value="3">Abril</option>
+                                        <option value="4">Mayo</option>
+                                        <option value="5">Junio</option>
+                                        <option value="6">Julio</option>
+                                        <option value="7">Agosto</option>
+                                        <option value="8">Septiembre</option>
+                                        <option value="9">Octubre</option>
+                                        <option value="10">Noviembre</option>
+                                        <option value="11">Diciembre</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="line-legend" class="flex flex-wrap justify-between items-center gap-x-8 gap-y-2 mb-3 px-1 text-[12px] font-extrabold uppercase tracking-wide text-slate-900 dark:text-white"></div>
+                    <div class="relative w-full h-[clamp(240px,32vh,300px)]">
+                        <canvas id="chartLineasComparativa"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VISTA 7: CONTACTO INSTITUCIONAL -->
+            <section id="tab-contacto" class="space-y-6 hidden">
+                <div class="exec-card rounded-2xl p-6 md:p-8 max-w-3xl mx-auto border border-slate-300 dark:border-slate-700/60">
+                    <div class="text-center mb-6">
+                        <img src="https://i.postimg.cc/gcXwvFGg/Whats-App-Image-2026-10-30-at-16-54-07-1-removebg-preview.png" alt="Logo" onerror="this.style.visibility='hidden'" class="w-20 h-20 object-contain mx-auto mb-3 logo-float filter drop-shadow-[0_0_10px_rgba(59,130,246,0.5)]">
+                        <h3 class="font-black text-base uppercase text-slate-950 dark:text-white">DELEGACIÓN FISCAL DE INVESTIGACIONES COMPLEJAS</h3>
+                        <p class="text-xs font-semibold text-slate-600 dark:text-slate-400">Dirección General de Investigaciones • POLICÍA DE LA PROVINCIA DE JUJUY</p>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="exec-card p-5 rounded-2xl flex flex-col justify-between border border-slate-300 dark:border-slate-700/50">
+                            <div>
+                                <span class="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">CORREO ELECTRÓNICO OFICIAL</span>
+                                <p class="text-sm font-bold mt-1 select-all text-slate-900 dark:text-white">secretariadgi@gmail.com</p>
+                                <p class="text-[11px] font-medium text-slate-600 dark:text-slate-400 mt-1">Recepción de oficios judiciales y trámites pertinentes.</p>
+                            </div>
+                            <button onclick="copyText('secretariadgi@gmail.com', 'Correo copiado al portapapeles')" class="mt-4 py-2 exec-card hover:bg-blue-50 dark:hover:bg-slate-800/60 text-xs font-bold rounded-xl transition flex items-center justify-center space-x-2 border border-slate-300 dark:border-slate-700 text-blue-700 dark:text-blue-400 cursor-pointer">
+                                <i class="fa-solid fa-copy"></i>
+                                <span>Copiar Correo</span>
+                            </button>
+                        </div>
+                        <div class="exec-card p-5 rounded-2xl flex flex-col justify-between border border-slate-300 dark:border-slate-700/50">
+                            <div>
+                                <span class="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">LÍNEA TELEFÓNICA DIRECTA</span>
+                                <p class="text-sm font-bold mt-1 select-all text-slate-900 dark:text-white">3884264008</p>
+                                <p class="text-[11px] font-medium text-slate-600 dark:text-slate-400 mt-1">Guardia de prevención y mandamientos judiciales.</p>
+                            </div>
+                            <button onclick="copyText('3884264008', 'Número de teléfono copiado')" class="mt-4 py-2 exec-card hover:bg-blue-50 dark:hover:bg-slate-800/60 text-xs font-bold rounded-xl transition flex items-center justify-center space-x-2 border border-slate-300 dark:border-slate-700 text-blue-700 dark:text-blue-400 cursor-pointer">
+                                <i class="fa-solid fa-copy"></i>
+                                <span>Copiar Teléfono</span>
+                            </button>
+                        </div>
+                        <div class="exec-card p-5 rounded-2xl md:col-span-2 border border-slate-300 dark:border-slate-700/50">
+                            <span class="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">SEDE CENTRAL</span>
+                            <p class="text-sm font-bold mt-1 text-slate-900 dark:text-white">Av. Ricardo Balbín 1015, B° Centro, C.P. 4600, San Salvador de Jujuy, Jujuy, Argentina</p>
+                            <p class="text-[11px] font-medium text-slate-600 dark:text-slate-400 mt-1">POLICÍA DE LA PROVINCIA DE JUJUY • Atención operativa las 24 horas.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        let chartInstances = {};
+        let lineChartInstance = null;
+        
+        Chart.defaults.locale = 'de-DE';
+        Chart.defaults.scales.linear.grace = '12%';
+        Chart.defaults.font.family = "'Inter', sans-serif";
+        Chart.defaults.animation.duration = 1700;
+        Chart.defaults.animation.easing = 'easeOutQuart';
+        Chart.defaults.animation.delay = (c) => (c.type === 'data' && c.mode === 'default') ? c.dataIndex * 75 + c.datasetIndex * 140 : 0;
+        Object.assign(Chart.defaults.plugins.tooltip, { backgroundColor: 'rgba(8,12,30,.92)', borderColor: 'rgba(255,255,255,.16)', borderWidth: 1, padding: 11, cornerRadius: 10, titleColor: '#f1f5f9', bodyColor: '#cbd5e1' });
+
+        // ===== Barras 3D EXACTAS COMO EN EL CÓDIGO ORIGINAL =====
+        const mixHex = (h, t) => { 
+            const n = parseInt(h.slice(1), 16); 
+            let r = n >> 16, g = (n >> 8) & 255, b = n & 255; 
+            const f = t < 0 ? 0 : 255, a = Math.abs(t); 
+            r = Math.round(r + (f - r) * a); 
+            g = Math.round(g + (f - g) * a); 
+            b = Math.round(b + (f - b) * a); 
+            return `rgb(${r},${g},${b})`; 
+        };
+
+        const bar3DPlugin = {
+            id: 'bar3d',
+            beforeDatasetDraw(chart, args) {
+                const ds = chart.data.datasets[args.index], meta = args.meta;
+                if (meta.type !== 'bar' || !ds.bar3d) return;
+                const ctx = chart.ctx, perBar = Array.isArray(ds.bar3d[0]);
+                meta.data.forEach((el, i) => {
+                    const pair = perBar ? ds.bar3d[i % ds.bar3d.length] : ds.bar3d;
+                    const { x, y, base, width } = el.getProps(['x', 'y', 'base', 'width']);
+                    const top = Math.min(y, base), bottom = Math.max(y, base), hgt = bottom - top;
+                    if (!(hgt > 0.5) || !isFinite(hgt)) return;
+                    const left = x - width / 2, right = x + width / 2;
+                    const d = Math.max(4, Math.min(13, width * 0.3)), dy = d * 0.75;
+                    const lift = el.active ? 0.18 : 0;
+                    ctx.save();
+                    
+                    let g = ctx.createLinearGradient(0, bottom, 0, top - dy);
+                    g.addColorStop(0, mixHex(pair[0], -0.45)); 
+                    g.addColorStop(1, mixHex(pair[1], -0.35));
+                    ctx.fillStyle = g; 
+                    ctx.beginPath();
+                    ctx.moveTo(right, top); 
+                    ctx.lineTo(right + d, top - dy); 
+                    ctx.lineTo(right + d, bottom - dy); 
+                    ctx.lineTo(right, bottom); 
+                    ctx.closePath(); 
+                    ctx.fill();
+                    
+                    g = ctx.createLinearGradient(0, bottom, 0, Math.min(top, bottom - 60));
+                    g.addColorStop(0, mixHex(pair[0], lift)); 
+                    g.addColorStop(1, mixHex(pair[1], lift));
+                    ctx.fillStyle = g; 
+                    ctx.fillRect(left, top, width, hgt);
+
+                    const s = ctx.createLinearGradient(left, 0, right, 0);
+                    s.addColorStop(0, 'rgba(255,255,255,.24)'); 
+                    s.addColorStop(0.35, 'rgba(255,255,255,0)'); 
+                    s.addColorStop(1, 'rgba(0,0,0,.24)');
+                    ctx.fillStyle = s; 
+                    ctx.fillRect(left, top, width, hgt);
+
+                    ctx.fillStyle = mixHex(pair[1], 0.28 + lift); 
+                    ctx.beginPath();
+                    ctx.moveTo(left, top); 
+                    ctx.lineTo(left + d, top - dy); 
+                    ctx.lineTo(right + d, top - dy); 
+                    ctx.lineTo(right, top); 
+                    ctx.closePath(); 
+                    ctx.fill();
+
+                    ctx.strokeStyle = 'rgba(255,255,255,.3)'; 
+                    ctx.lineWidth = 1; 
+                    ctx.beginPath(); 
+                    ctx.moveTo(left, top); 
+                    ctx.lineTo(right, top); 
+                    ctx.stroke();
+
+                    ctx.restore();
+                });
+                return false;
+            }
+        };
+
+        const lineDepthPlugin = {
+            id: 'lineDepth',
+            beforeDatasetDraw(chart, args) {
+                if (args.meta.type !== 'line') return;
+                const c = chart.ctx, d = document.documentElement.classList.contains('dark');
+                c.save(); 
+                c.shadowColor = d ? 'rgba(0,0,0,.55)' : 'rgba(30,50,110,.3)'; 
+                c.shadowBlur = 14; 
+                c.shadowOffsetY = 9;
+            },
+            afterDatasetDraw(chart, args) { if (args.meta.type === 'line') chart.ctx.restore(); }
+        };
+
+
+        const valueLabelsPlugin = {
+            id: 'valueLabels',
+            afterDatasetsDraw(chart) {
+                if (!chart.options.valueLabels) return;
+                const ctx = chart.ctx, dark = document.documentElement.classList.contains('dark');
+                ctx.save();
+                ctx.fillStyle = dark ? '#ffffff' : '#0f172a';
+                ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+                ctx.font = '800 10px Inter, sans-serif';
+                chart.data.datasets.forEach((ds, i) => {
+                    const meta = chart.getDatasetMeta(i); if (meta.hidden) return;
+                    meta.data.forEach((bar, k) => {
+                        const v = ds.data[k]; if (v === null || v === undefined) return;
+                        ctx.fillText(Number(v).toLocaleString('de-DE'), bar.x, bar.y - 10);
+                    });
+                });
+                ctx.restore();
+            }
+        };
+        Chart.register(valueLabelsPlugin);
+        Chart.register(bar3DPlugin, lineDepthPlugin);
+        Chart.defaults.layout.padding = { top: 18, right: 18, left: 0, bottom: 0 };
+        if (Chart.defaults.datasets && Chart.defaults.datasets.bar) { Chart.defaults.datasets.bar.barPercentage = 0.78; Chart.defaults.datasets.bar.categoryPercentage = 0.8; }
+        let forcedChartType = 'bar';
+
+        function setChartDisplayType(type) {
+            forcedChartType = type;
+            const btnBar = document.getElementById('btn-chart-type-bar');
+            const btnLine = document.getElementById('btn-chart-type-line');
+
+            if (type === 'bar') {
+                if (btnBar) btnBar.className = 'px-4 py-1.5 text-xs font-black rounded-lg transition-all bg-blue-600 text-white shadow-md flex items-center space-x-1.5 cursor-pointer';
+                if (btnLine) btnLine.className = 'px-4 py-1.5 text-xs font-bold rounded-lg transition-all text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white flex items-center space-x-1.5 cursor-pointer';
+            } else {
+                if (btnBar) btnBar.className = 'px-4 py-1.5 text-xs font-bold rounded-lg transition-all text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white flex items-center space-x-1.5 cursor-pointer';
+                if (btnLine) btnLine.className = 'px-4 py-1.5 text-xs font-black rounded-lg transition-all bg-blue-600 text-white shadow-md flex items-center space-x-1.5 cursor-pointer';
+            }
+
+            updateLineChart();
+        }
+
+        const totalGeneralData = [
+            { id: 1, name: "Allanamientos y registros domiciliarios", data: [54, 85, 84, 88, 73, 81, 88, 83, 95, 108, 118, 32], total: 989 },
+            { id: 2, name: "Personas detenidas / aprehendidas", data: [136, 127, 107, 106, 104, 104, 115, 113, 121, 134, 118, 37], total: 1322 },
+            { id: 3, name: "Consultas de personas por SIFCOP", data: [2938, 1964, 1888, 2410, 2389, 2466, 3053, 2742, 2600, 4805, 3010, 954], total: 31219 },
+            { id: 4, name: "Consultas autos y motos por SIFCOP y DNRPA", data: [3457, 2216, 2749, 3581, 3066, 3373, 4270, 3227, 3716, 5270, 3238, 612], total: 38775 },
+            { id: 5, name: "Secuestros varios (bicicletas, electrodomésticos, etc.)", data: [170, 721, 385, 413, 277, 1580, 1411, 423, 429, 1655, 1269, 56], total: 8789 },
+            { id: 6, name: "Secuestros de vehículos", data: [22, 25, 24, 26, 28, 20, 37, 20, 20, 37, 29, 7], total: 295 },
+            { id: 7, name: "Secuestros de motovehículos", data: [66, 44, 41, 35, 50, 45, 37, 44, 51, 64, 56, 28], total: 561 },
+            { id: 8, name: "Comisiones realizadas por oficio/resolución", data: [15, 10, 10, 12, 11, 13, 16, 16, 20, 16, 20, 21], total: 180 },
+            { id: 9, name: "Búsquedas de personas", data: [27, 25, 27, 25, 15, 25, 19, 26, 30, 25, 18, 31], total: 293 },
+            { id: 10, name: "Personas extraditadas", data: [2, 3, 0, 0, 0, 1, 1, 2, 0, 1, 3, 3], total: 16 },
+            { id: 11, name: "Servicios de prevención", data: [688, 525, 532, 612, 470, 463, 631, 356, 313, 386, 306, 133], total: 5415 },
+            { id: 12, name: "Secuestro de celulares", data: [63, 124, 53, 69, 62, 90, 77, 105, 105, 77, 83, 15], total: 923 },
+            { id: 13, name: "Denuncias recepcionadas", data: [693, 757, 884, 548, 460, 539, 570, 750, 644, 789, 584, 286], total: 7504 },
+            { id: 14, name: "Exptes. elevados solicitando medidas", data: [54, 33, 60, 45, 45, 57, 61, 68, 82, 90, 97, 13], total: 705 }
+        ];
+
+        let currentDashboardJur = 'total';
+        let currentDashboardMonth = 'total';
+        const monthNames = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+        const monthShorts = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+
+        function setDashboardJurisdiction(jur) {
+            currentDashboardJur = jur;
+            ['total', 'divisiones', 'interior'].forEach(j => {
+                const b = document.getElementById(`btn-jur-${j}`);
+                if (b) {
+                    if (j === jur) {
+                        b.className = 'filter-pill-active px-4 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer';
+                    } else {
+                        b.className = 'px-4 py-1.5 text-xs font-bold rounded-lg transition-all text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer';
+                    }
+                }
+            });
+            updateDashboardView();
+        }
+
+        function setDashboardMonth(month) {
+            currentDashboardMonth = month;
+            const badge = document.getElementById('active-month-badge');
+            if (badge) {
+                badge.innerText = month === 'total' ? 'PERÍODO: ACUMULADO TOTAL' : `MES: ${monthNames[month].toUpperCase()}`;
+            }
+
+            const totalBtn = document.getElementById('btn-month-total');
+            if (totalBtn) {
+                totalBtn.className = month === 'total' 
+                    ? 'filter-pill-active px-3 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer'
+                    : 'px-3 py-1 text-xs font-bold rounded-lg transition-all bg-slate-200/80 dark:bg-slate-900/80 text-slate-700 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-800 cursor-pointer';
+            }
+
+            for (let i = 0; i <= 11; i++) {
+                const btn = document.getElementById(`btn-month-${i}`);
+                if (btn) {
+                    if (month === i) {
+                        btn.className = 'filter-pill-active px-2.5 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer';
+                    } else {
+                        btn.className = 'px-2.5 py-1 text-xs font-bold rounded-lg transition-all bg-slate-200/80 dark:bg-slate-900/80 text-slate-700 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-800 cursor-pointer';
+                    }
+                }
+            }
+            updateDashboardView();
+        }
+
+        function getActiveDataset() {
+            return totalGeneralData;
+        }
+
+        function updateDashboardView() {
+            const dataSrc = getActiveDataset();
+            const isTotal = currentDashboardMonth === 'total';
+            const mIdx = isTotal ? null : parseInt(currentDashboardMonth);
+
+            const getVal = (itemId) => {
+                const it = dataSrc.find(x => x.id === itemId);
+                if (!it) return 0;
+                return isTotal ? it.total : it.data[mIdx];
+            };
+
+            const allanVal = getVal(1);
+            const detVal = getVal(2);
+            const secVal = getVal(5);
+            const denVal = getVal(13);
+
+            animateSingleCounter('kpi-allanamientos', allanVal);
+            animateSingleCounter('kpi-detenidos', detVal);
+            animateSingleCounter('kpi-secuestros', secVal);
+            animateSingleCounter('kpi-denuncias', denVal);
+
+            const tagText = isTotal ? 'Acumulado' : monthShorts[mIdx];
+            const tag1 = document.getElementById('kpi-allanamientos-tag');
+            const tag2 = document.getElementById('kpi-detenidos-tag');
+            const tag3 = document.getElementById('kpi-secuestros-tag');
+            const tag4 = document.getElementById('kpi-denuncias-tag');
+            if (tag1) tag1.innerText = isTotal ? 'Domiciliarios' : `Mes: ${tagText}`;
+            if (tag2) tag2.innerText = isTotal ? 'Causa Judicial' : `Mes: ${tagText}`;
+            if (tag3) tag3.innerText = isTotal ? ('Pico ' + monthNames[dataSrc.find(x => x.id === 5).data.reduce((m, v, i, a) => v > a[m] ? i : m, 0)]) : `Mes: ${tagText}`;
+            if (tag4) tag4.innerText = isTotal ? 'Acumulado' : `Mes: ${tagText}`;
+
+            initCharts();
+        }
+
+        function animateSingleCounter(elementId, targetValue) {
+            const el = document.getElementById(elementId);
+            if (!el) return;
+            const startVal = parseInt(el.textContent.replace(/[^\d]/g, ''), 10) || 0;
+            const t0 = performance.now(), dur = 600;
+            const tick = (now) => {
+                const p = Math.min((now - t0) / dur, 1);
+                const current = Math.round(startVal + (targetValue - startVal) * p);
+                el.textContent = current.toLocaleString('de-DE');
+                if (p < 1) requestAnimationFrame(tick);
+            };
+            requestAnimationFrame(tick);
+        }
+
+        function getThemeColors() {
+            const isDark = document.documentElement.classList.contains('dark');
+            return {
+                isDark,
+                text: isDark ? '#f8fafc' : '#0f172a',
+                ticks: isDark ? '#94a3b8' : '#334155',
+                legend: isDark ? '#cbd5e1' : '#0f172a',
+                grid: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.08)',
+                chartValueText: isDark ? '#ffffff' : '#0f172a'
+            };
+        }
+
+        // Gráficos del Dashboard SIEMPRE COMPLETOS DE ENERO A OCTUBRE (Sin leyendas de división /10 o /100)
+
+        function renderChartSummaries() {
+            const meses = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+            document.querySelectorAll('.chart-summary').forEach(el => {
+                const ch = chartInstances[el.dataset.for]; if (!ch) return;
+                el.innerHTML = ch.data.datasets.map(ds =>
+                    `<div class="mb-1.5"><b>${ds.label}:</b> ` + ds.data.map((v, k) => `${meses[k]} <b>${Number(v).toLocaleString('de-DE')}</b>`).join(' · ') + `</div>`
+                ).join('');
+            });
+        }
+
+        function initCharts() {
+            const tc = getThemeColors();
+            const dataSrc = getActiveDataset();
+            const meses = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+
+            Object.values(chartInstances).forEach(c => { if(c) c.destroy(); });
+
+            const ctx1 = document.getElementById('chartAllanamientosDetenidos');
+            if(ctx1) {
+                chartInstances.c1 = new Chart(ctx1, {
+                    type: 'bar',
+                    data: {
+                        labels: meses,
+                        datasets: [
+                            { label: 'Allanamientos', data: dataSrc[0].data, backgroundColor: '#5b8bea', bar3d: ['#1a2c6e', '#a5c4ff'], borderRadius: 0 },
+                            { label: 'Detenidos', data: dataSrc[1].data, backgroundColor: '#e2a940', bar3d: ['#6b3f08', '#ffdc92'], borderRadius: 0 }
+                        ]
+                    },
+                    options: { 
+                        responsive: true, 
+                        maintainAspectRatio: false, valueLabels: true, 
+                        plugins: { legend: { labels: { color: tc.legend, font: { size: 11, weight: 'bold' } } } }, 
+                        scales: { 
+                            x: { grid: { display: false }, ticks: { color: tc.ticks, font: { weight: 'bold' } } }, 
+                            y: { grid: { color: tc.grid }, ticks: { color: tc.ticks, font: { weight: 'bold' } } } 
+                        } 
+                    }
+                });
+            }
+
+            const ctx2 = document.getElementById('chartSifcop');
+            if(ctx2) {
+                chartInstances.c2 = new Chart(ctx2, {
+                    type: 'bar',
+                    data: {
+                        labels: meses,
+                        datasets: [
+                            { label: 'Consultas Personas', data: dataSrc[2].data, backgroundColor: '#4fb8a8', bar3d: ['#0b4039', '#86e6d4'], borderRadius: 0 },
+                            { label: 'Consultas Vehículos', data: dataSrc[3].data, backgroundColor: '#dd8a5f', bar3d: ['#5e2214', '#f5b093'], borderRadius: 0 }
+                        ]
+                    },
+                    options: { 
+                        responsive: true, 
+                        maintainAspectRatio: false, valueLabels: true, 
+                        plugins: { legend: { labels: { color: tc.legend, font: { size: 11, weight: 'bold' } } } }, 
+                        scales: { 
+                            x: { grid: { display: false }, ticks: { color: tc.ticks, font: { weight: 'bold' } } }, 
+                            y: { grid: { color: tc.grid }, ticks: { color: tc.ticks, font: { weight: 'bold' } } } 
+                        } 
+                    }
+                });
+            }
+
+            const ctx3 = document.getElementById('chartVehiculos');
+            if(ctx3) {
+                chartInstances.c3 = new Chart(ctx3, {
+                    type: 'bar',
+                    data: {
+                        labels: meses,
+                        datasets: [
+                            { label: 'Secuestro Autos', data: dataSrc[5].data, backgroundColor: '#dd7f5f', bar3d: ['#5e2214', '#f5b093'], borderRadius: 0 },
+                            { label: 'Secuestro Motos', data: dataSrc[6].data, backgroundColor: '#4fb8a8', bar3d: ['#0b4039', '#86e6d4'], borderRadius: 0 }
+                        ]
+                    },
+                    options: { 
+                        responsive: true, 
+                        maintainAspectRatio: false, valueLabels: true, 
+                        plugins: { legend: { labels: { color: tc.legend, font: { size: 11, weight: 'bold' } } } }, 
+                        scales: { 
+                            x: { grid: { display: false }, ticks: { color: tc.ticks, font: { weight: 'bold' } } }, 
+                            y: { grid: { color: tc.grid }, ticks: { color: tc.ticks, font: { weight: 'bold' } } } 
+                        } 
+                    }
+                });
+            }
+const ctx4 = document.getElementById('chartDenunciasPrev');
+            if(ctx4) {
+                chartInstances.c4 = new Chart(ctx4, {
+                    type: 'bar',
+                    data: {
+                        labels: meses,
+                        datasets: [
+                            { label: 'Denuncias', data: dataSrc[12].data, backgroundColor: '#d9607a', bar3d: ['#5a1428', '#ffa3b5'], borderRadius: 0 },
+                            { label: 'Prevención', data: dataSrc[10].data, backgroundColor: '#6a9bf0', bar3d: ['#1a2c6e', '#a5c4ff'], borderRadius: 0 }
+                        ]
+                    },
+                    options: { 
+                        responsive: true, 
+                        maintainAspectRatio: false, valueLabels: true, 
+                        plugins: { legend: { labels: { color: tc.legend, font: { size: 11, weight: 'bold' } } } }, 
+                        scales: { 
+                            x: { grid: { display: false }, ticks: { color: tc.ticks, font: { weight: 'bold' } } }, 
+                            y: { grid: { color: tc.grid }, ticks: { color: tc.ticks, font: { weight: 'bold' } } } 
+                        } 
+                    }
+                });
+            }
+            renderChartSummaries();
+            updateLineChart();
+        }
+
+        function updateLineChart() {
+            const item1El = document.getElementById('line-item-1');
+            const jur1El = document.getElementById('line-jur-1');
+            const mode1El = document.getElementById('line-mode-1');
+
+            const item2El = document.getElementById('line-item-2');
+            const jur2El = document.getElementById('line-jur-2');
+            const mode2El = document.getElementById('line-mode-2');
+
+            const chartCanvas = document.getElementById('chartLineasComparativa');
+            if (!item1El || !jur1El || !mode1El || !item2El || !jur2El || !mode2El || !chartCanvas) return;
+
+            const tc = getThemeColors();
+            const itemId1 = parseInt(item1El.value);
+            const jur1 = jur1El.value;
+            const mode1 = mode1El.value;
+
+            const itemId2 = parseInt(item2El.value);
+            const jur2 = jur2El.value;
+            const mode2 = mode2El.value;
+
+            const meses = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+            const mesesCompletos = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+            const ctx = chartCanvas.getContext('2d');
+            const hadChart = !!lineChartInstance;
+            if (lineChartInstance) lineChartInstance.destroy();
+
+            const getSourceAndItem = (jur, itemId) => {
+                let source = totalGeneralData;
+                let jurName = 'Total';
+                const item = source.find(i => i.id === itemId);
+                return { item, jurName };
+            };
+
+            const res1 = getSourceAndItem(jur1, itemId1);
+            const res2 = getSourceAndItem(jur2, itemId2);
+
+            const isSpecific1 = mode1 !== 'meses';
+            const isSpecific2 = mode2 !== 'meses';
+
+            let chartLabels = [];
+            let chartType = forcedChartType;
+            let datasets = [];
+
+            const getSingleValue = (item, mode) => {
+                if (mode === 'totales') return item.total;
+                const idx = parseInt(mode);
+                return item.data[idx];
+            };
+
+            const getPeriodLabel = (mode) => {
+                if (mode === 'totales') return 'Total Acumulado';
+                if (mode === 'meses') return 'Evolución Mensual';
+                const idx = parseInt(mode);
+                return mesesCompletos[idx] || meses[idx];
+            };
+
+            if (chartType === 'bar' && isSpecific1 && isSpecific2) {
+                const val1 = getSingleValue(res1.item, mode1);
+                const val2 = getSingleValue(res2.item, mode2);
+
+                chartLabels = [
+                    `C1: ${res1.jurName} (${getPeriodLabel(mode1)})`.toUpperCase(),
+                    `C2: ${res2.jurName} (${getPeriodLabel(mode2)})`.toUpperCase()
+                ];
+                datasets = [
+                    {
+                        label: 'Comparativa Puntual',
+                        legendTexts: [`${res1.item.name} (C1: ${res1.jurName} - ${getPeriodLabel(mode1)})`, `${res2.item.name} (C2: ${res2.jurName} - ${getPeriodLabel(mode2)})`],
+                        bar3d: [['#1a2c6e', '#a5c4ff'], ['#6b3f08', '#ffdc92']],
+                        data: [val1, val2],
+                        backgroundColor: [
+                            tc.isDark ? '#6a9bf0' : '#4f7fe0',
+                            tc.isDark ? '#eab44f' : '#d99a2b'
+                        ],
+                        borderColor: ['#8db3f5', '#f2cb7e'],
+                        borderWidth: 2,
+                        borderRadius: 8,
+                        maxBarThickness: 80
+                    }
+                ];
+            } else {
+                chartLabels = meses;
+
+                let highlightIdx1 = (mode1 !== 'meses' && mode1 !== 'totales') ? parseInt(mode1) : null;
+                let pointRadius1 = meses.map((_, i) => (highlightIdx1 !== null ? (i === highlightIdx1 ? 9 : 4) : 5));
+                let pointBg1 = meses.map((_, i) => (highlightIdx1 !== null && i === highlightIdx1 ? '#ffffff' : '#4f7fe0'));
+                let pointBorderWidth1 = meses.map((_, i) => (highlightIdx1 !== null && i === highlightIdx1 ? 4 : 2));
+
+                let highlightIdx2 = (mode2 !== 'meses' && mode2 !== 'totales') ? parseInt(mode2) : null;
+                let pointRadius2 = meses.map((_, i) => (highlightIdx2 !== null ? (i === highlightIdx2 ? 9 : 4) : 5));
+                let pointBg2 = meses.map((_, i) => (highlightIdx2 !== null && i === highlightIdx2 ? '#ffffff' : '#d99a2b'));
+                let pointBorderWidth2 = meses.map((_, i) => (highlightIdx2 !== null && i === highlightIdx2 ? 4 : 2));
+
+                const formatLabel = (res, mode, num) => {
+                    const extra = mode === 'meses' ? '' : ` [Foco: ${getPeriodLabel(mode)}]`;
+                    return `${res.item.name} (C${num}: ${res.jurName})${extra}`;
+                };
+
+                datasets = [
+                    {
+                        label: formatLabel(res1, mode1, 1),
+                        bar3d: ['#1a2c6e', '#a5c4ff'],
+                        data: [...res1.item.data],
+                        borderColor: '#4f7fe0',
+                        backgroundColor: chartType === 'bar' 
+                            ? (tc.isDark ? '#6a9bf0' : '#4f7fe0') 
+                            : (tc.isDark ? 'rgba(79, 127, 224, 0.22)' : 'rgba(79, 127, 224, 0.12)'),
+                        borderWidth: 3,
+                        borderRadius: 0,
+                        fill: chartType === 'line',
+                        tension: 0.38,
+                        pointRadius: chartType === 'bar' ? 0 : pointRadius1,
+                        pointHoverRadius: 10,
+                        pointBackgroundColor: pointBg1,
+                        pointBorderColor: '#4f7fe0',
+                        pointBorderWidth: pointBorderWidth1
+                    },
+                    {
+                        label: formatLabel(res2, mode2, 2),
+                        bar3d: ['#6b3f08', '#ffdc92'],
+                        data: [...res2.item.data],
+                        borderColor: '#d99a2b',
+                        backgroundColor: chartType === 'bar' 
+                            ? (tc.isDark ? '#eab44f' : '#d99a2b') 
+                            : (tc.isDark ? 'rgba(217, 154, 43, 0.22)' : 'rgba(217, 154, 43, 0.12)'),
+                        borderWidth: 3,
+                        borderRadius: 0,
+                        fill: chartType === 'line',
+                        tension: 0.38,
+                        pointRadius: chartType === 'bar' ? 0 : pointRadius2,
+                        pointHoverRadius: 10,
+                        pointBackgroundColor: pointBg2,
+                        pointBorderColor: '#d99a2b',
+                        pointBorderWidth: pointBorderWidth2
+                    }
+                ];
+            }
+
+            const valueLabelsPlugin = {
+                id: 'valueLabelsPlugin',
+                afterDatasetsDraw(chart) {
+                    const { ctx } = chart;
+                    const isBarDirect = (chart.config.type === 'bar' && isSpecific1 && isSpecific2);
+
+                    chart.data.datasets.forEach((dataset, datasetIndex) => {
+                        const meta = chart.getDatasetMeta(datasetIndex);
+                        if (!meta.hidden) {
+                            const specificMode = datasetIndex === 0 ? mode1 : mode2;
+                            const hasSpecificMonth = (specificMode !== 'meses' && specificMode !== 'totales');
+                            const targetMonthIdx = hasSpecificMonth ? parseInt(specificMode) : null;
+
+                            meta.data.forEach((element, index) => {
+                                const dataValue = dataset.data[index];
+                                if (dataValue !== null && dataValue !== undefined) {
+                                    const shouldDrawLabel = isBarDirect || !hasSpecificMonth || index === targetMonthIdx;
+
+                                    if (shouldDrawLabel) {
+                                        ctx.save();
+                                        ctx.fillStyle = tc.chartValueText;
+                                        ctx.font = (hasSpecificMonth && index === targetMonthIdx) 
+                                            ? 'bold 13px Inter, sans-serif' 
+                                            : 'bold 11px Inter, sans-serif';
+                                        ctx.textAlign = 'center';
+                                        ctx.textBaseline = 'bottom';
+                                        
+                                        const position = element.tooltipPosition();
+                                        let yPos = position.y - 8 - (chart.config.type === 'bar' ? 11 : 0);
+                                        if (chart.config.type === 'bar') {
+                                            yPos = Math.min(position.y - 8, chart.scales.y.getPixelForValue(0) - 15);
+                                        }
+
+                                        if (hasSpecificMonth && index === targetMonthIdx && chart.config.type === 'line') {
+                                            const textStr = dataValue.toLocaleString('de-DE');
+                                            const metrics = ctx.measureText(textStr);
+                                            const padding = 4;
+                                            ctx.fillStyle = datasetIndex === 0 ? '#2f56b5' : '#a9741c';
+                                            ctx.beginPath();
+                                            ctx.roundRect(
+                                                position.x - (metrics.width / 2) - padding,
+                                                yPos - 14,
+                                                metrics.width + (padding * 2),
+                                                18,
+                                                4
+                                            );
+                                            ctx.fill();
+                                            ctx.fillStyle = '#ffffff';
+                                        }
+
+                                        ctx.fillText(dataValue.toLocaleString('de-DE'), position.x, yPos);
+                                        ctx.restore();
+                                    }
+                                }
+                            });
+                        }
+                    });
+                }
+            };
+
+            (function () {
+                const short = (res, num, mode) => {
+                    let n = String(res.item.name).replace(/^\s*\d+\.\s*/, '').split(/\s*[(\/]/)[0].trim();
+                    const per = mode === 'meses' ? '' : ' · ' + getPeriodLabel(mode);
+                    return `${n} · C${num} ${res.jurName}${per}`.toUpperCase();
+                };
+                const cols = tc.isDark ? ['#6a9bf0', '#eab44f'] : ['#4f7fe0', '#d99a2b'];
+                const box = document.getElementById('line-legend'); if (!box) return;
+                box.innerHTML = [[res1, 1, mode1], [res2, 2, mode2]].map(([r, n, m], i) =>
+                    `<div class="flex items-center gap-2"><span style="display:inline-block;width:22px;height:14px;border-radius:3px;background:${cols[i]}"></span><span>${short(r, n, m)}</span></div>`).join('');
+            })();
+            lineChartInstance = new Chart(ctx, {
+                type: chartType,
+                data: {
+                    labels: chartLabels,
+                    datasets: datasets
+                },
+                plugins: [valueLabelsPlugin],
+                options: {
+                    ...(hadChart ? { animation: false } : {}),
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false,
+                            labels: { 
+                                color: tc.isDark ? '#ffffff' : '#0f172a',
+                                font: { size: 12, weight: 'bold' },
+                                boxWidth: 22,
+                                boxHeight: 14,
+                                padding: 48,
+                                generateLabels: (chart) => {
+                                    const split = (txt) => { const t = String(txt).toUpperCase(), k = t.lastIndexOf(' ('); return t; };
+                                    const ds0 = chart.data.datasets[0], fc = tc.isDark ? '#ffffff' : '#0f172a';
+                                    if (chart.data.datasets.length === 1 && ds0.legendTexts) {
+                                        return ds0.legendTexts.map((txt, i) => ({ text: split(txt), fillStyle: ds0.backgroundColor[i], strokeStyle: ds0.backgroundColor[i], fontColor: fc, lineWidth: 0, hidden: false, index: i }));
+                                    }
+                                    return Chart.defaults.plugins.legend.labels.generateLabels(chart).map(l => { l.text = split(l.text); l.fontColor = fc; return l; });
+                                }
+                            },
+                            onClick: (e, item, legend) => { if (legend.chart.data.datasets.length === 1 && legend.chart.data.datasets[0].legendTexts) return; Chart.defaults.plugins.legend.onClick.call(legend, e, item, legend); }
+                        }
+                    },
+                    scales: {
+                        x: { 
+                            grid: { display: false }, 
+                            ticks: { color: tc.ticks, font: { weight: 'bold', size: 11 } } 
+                        },
+                        y: { 
+                            beginAtZero: true,
+                            grid: { color: tc.grid }, 
+                            ticks: { color: tc.ticks, font: { weight: 'bold' } } 
+                        }
+                    }
+                }
+            });
+        }
+
+        function populateTable(dataset, tbodyId) {
+            const tbody = document.getElementById(tbodyId);
+            if (!tbody) return;
+            tbody.innerHTML = '';
+            dataset.forEach(item => {
+                const rowMax = Math.max(...item.data, 1);
+                const tr = document.createElement('tr');
+                tr.className = 'transition-colors row-in'; tr.style.animationDelay = (dataset.indexOf(item) * 55) + 'ms';
+                let html = `<td class="px-4 py-3 font-extrabold text-slate-900 dark:text-white">${item.id}</td>`;
+                html += `<td class="px-4 py-3 font-bold text-slate-800 dark:text-slate-200">${item.name}</td>`;
+                item.data.forEach(val => {
+                    const a = 0.05 + 0.34 * (val / rowMax);
+                    html += `<td class="px-3 py-3 text-center font-bold text-slate-700 dark:text-slate-300" style="background:linear-gradient(180deg, rgba(106,155,240,${(a * 0.25).toFixed(3)}), rgba(106,155,240,${a.toFixed(3)}))">${val}</td>`;
+                });
+                html += `<td class="px-4 py-3 text-right font-black text-blue-700 dark:text-blue-400" style="background:linear-gradient(90deg, rgba(234,180,79,0), rgba(234,180,79,.2))">${item.total.toLocaleString('de-DE')}</td>`;
+                tr.innerHTML = html;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function populateTables() {
+            populateTable(totalGeneralData, 'tbody-tot');
+        }
+
+        function filterTable(tableId, inputId) {
+            const input = document.getElementById(inputId).value.toLowerCase();
+            const rows = document.querySelectorAll(`#${tableId} tbody tr`);
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(input) ? '' : 'none';
+            });
+        }
+
+        let dgiMap = null;
+        function initDgiMap() {
+            const el = document.getElementById('dgi-map');
+            if (!el || typeof L === 'undefined') { if (el) el.innerHTML = '<p style="padding:24px;text-align:center;font-weight:700">No se pudo cargar el mapa. Usá el botón de Google Maps.</p>'; return; }
+            const pos = [-24.1858, -65.3005]; // San Salvador de Jujuy (aprox.)
+            if (!dgiMap) {
+                dgiMap = L.map(el, { scrollWheelZoom: false }).setView(pos, 15);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(dgiMap);
+                L.marker(pos).addTo(dgiMap).bindPopup('<b>Dirección General de Investigaciones</b><br>Av. Ricardo Balbín 1015').openPopup();
+            }
+            setTimeout(() => dgiMap.invalidateSize(), 80);
+        }
+
+        function switchTab(tabId) {
+            const tabs = ['dashboard', 'divisiones', 'interior', 'total', 'mapa', 'lineas', 'contacto'];
+
+            tabs.forEach(t => {
+                const el = document.getElementById(`tab-${t}`);
+                const btn = document.getElementById(`btn-${t}`);
+                if (el) el.classList.add('hidden');
+                if (btn) {
+                    btn.className = 'nav-btn uppercase w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-800/50';
+                }
+            });
+
+            const activeEl = document.getElementById(`tab-${tabId}`);
+            const activeBtn = document.getElementById(`btn-${tabId}`);
+            if (activeEl) activeEl.classList.remove('hidden');
+            if (activeBtn) {
+                activeBtn.className = 'nav-btn uppercase w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl text-xs font-bold transition-all bg-blue-600 text-white shadow-lg shadow-blue-600/30';
+            }
+
+            if (tabId === 'mapa') { initDgiMap(); }
+            if (tabId === 'lineas') {
+                setTimeout(() => updateLineChart(), 50);
+            }
+            if (tabId === 'dashboard') {
+                setTimeout(() => { updateDashboardView(); }, 60);
+            }
+        }
+
+        function toggleTheme() {
+            const html = document.documentElement;
+            const body = document.getElementById('body-container');
+            const themeIcon = document.getElementById('theme-icon');
+            const themeText = document.getElementById('theme-text');
+            const isDark = html.classList.contains('dark');
+
+            if (isDark) {
+                html.classList.remove('dark');
+                body.classList.remove('bg-[#030712]', 'text-slate-100');
+                body.classList.add('bg-slate-100', 'text-slate-900');
+                themeIcon.className = 'fa-solid fa-sun text-amber-500 text-sm';
+                themeText.textContent = 'Modo Día';
+                showToast("Modo Día activado (fondo claro y texto de alta visibilidad)");
+            } else {
+                html.classList.add('dark');
+                body.classList.remove('bg-slate-100', 'text-slate-900');
+                body.classList.add('bg-[#030712]', 'text-slate-100');
+                themeIcon.className = 'fa-solid fa-moon text-blue-400 text-sm';
+                themeText.textContent = 'Modo Noche';
+                showToast("Modo Noche activado");
+            }
+
+            initCharts();
+            populateTables();
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-message');
+            if(!toast || !toastMsg) return;
+            toastMsg.innerText = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        function copyText(text, successMsg) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg);
+            } catch (err) {
+                console.error('Error al copiar', err);
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function updateLiveDateTime() {
+            const now = new Date();
+            const timeEl = document.getElementById('live-time');
+            const dateEl = document.getElementById('live-date');
+            if (timeEl) {
+                timeEl.textContent = now.toLocaleTimeString('es-AR', { hour12: false });
+            }
+            if (dateEl) {
+                const options = { day: '2-digit', month: 'short', year: 'numeric' };
+                dateEl.textContent = now.toLocaleDateString('es-AR', options).toUpperCase();
+            }
+        }
+
+        window.onload = function() {
+            populateTables();
+            updateDashboardView();
+            updateLiveDateTime();
+            setInterval(updateLiveDateTime, 1000);
+        };
+    </script>
+
+    <!-- Canvas Partículas Original -->
+    <script>
+    (function () {
+        const c = document.getElementById('bg-canvas'); if (!c) return;
+        const ctx = c.getContext('2d');
+        const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        let w, h, parts = [], shooters = [], mouse = { x: -9999, y: -9999 };
+        const dark = () => document.documentElement.classList.contains('dark');
+
+        function resize() {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            w = innerWidth; h = innerHeight;
+            c.width = w * dpr; c.height = h * dpr; c.style.width = w + 'px'; c.style.height = h + 'px';
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            const n = Math.round(Math.min(60, (w * h) / 26000));
+            parts = Array.from({ length: n }, () => ({ x: Math.random() * w, y: Math.random() * h, vx: (Math.random() - .5) * .28, vy: (Math.random() - .5) * .28, r: Math.random() * 1.5 + .6, t: Math.random() * 6.28 }));
+        }
+        addEventListener('resize', resize);
+        addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+
+        function frame() {
+            ctx.clearRect(0, 0, w, h);
+            const d = dark(), col = d ? '160,185,235' : '50,80,150', LINK = 135;
+            for (const p of parts) {
+                p.x += p.vx; p.y += p.vy; p.t += .02;
+                if (p.x < -10) p.x = w + 10; if (p.x > w + 10) p.x = -10;
+                if (p.y < -10) p.y = h + 10; if (p.y > h + 10) p.y = -10;
+                const mx = p.x - mouse.x, my = p.y - mouse.y, md = Math.hypot(mx, my);
+                if (md < 120) { p.x += mx / md * .6; p.y += my / md * .6; }
+                const a = (d ? .55 : .4) * (.65 + .35 * Math.sin(p.t));
+                ctx.fillStyle = `rgba(${col},${a})`;
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill();
+            }
+            ctx.lineWidth = 1;
+            for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) {
+                const dx = parts[i].x - parts[j].x, dy = parts[i].y - parts[j].y, dist = Math.hypot(dx, dy);
+                if (dist < LINK) {
+                    ctx.strokeStyle = `rgba(${col},${(1 - dist / LINK) * (d ? .2 : .16)})`;
+                    ctx.beginPath(); ctx.moveTo(parts[i].x, parts[i].y); ctx.lineTo(parts[j].x, parts[j].y); ctx.stroke();
+                }
+            }
+            if (d && shooters.length < 2 && Math.random() < .004) {
+                shooters.push({ x: Math.random() * w * .8, y: Math.random() * h * .35, vx: 7 + Math.random() * 3, vy: 2.6 + Math.random() * 1.6, life: 0 });
+            }
+            shooters = shooters.filter(s => s.life < 70);
+            for (const s of shooters) {
+                s.x += s.vx; s.y += s.vy; s.life++;
+                const g = ctx.createLinearGradient(s.x, s.y, s.x - s.vx * 9, s.y - s.vy * 9);
+                const al = 1 - s.life / 70;
+                g.addColorStop(0, `rgba(235,242,255,${.85 * al})`); g.addColorStop(1, 'rgba(235,242,255,0)');
+                ctx.strokeStyle = g; ctx.lineWidth = 1.6;
+                ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x - s.vx * 9, s.y - s.vy * 9); ctx.stroke();
+            }
+            if (!reduce) requestAnimationFrame(frame);
+        }
+        resize(); frame();
+    })();
+    </script>
+
+    <!-- Canvas Humo Original -->
+    <script>
+    (function () {
+        const c = document.getElementById('smoke-canvas'); if (!c) return;
+        const ctx = c.getContext('2d'), SC = 0.5, reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        let w, h, puffs = [], mouse = { x: -9999, y: -9999, vx: 0, vy: 0 };
+        const dark = () => document.documentElement.classList.contains('dark');
+        const CD = [[70,110,200],[40,160,150],[120,80,180],[190,130,80],[60,90,170]];
+        const CL = [[110,150,230],[90,190,180],[160,140,220],[235,170,120],[120,160,225]];
+        function resize() {
+            w = Math.ceil(innerWidth * SC); h = Math.ceil(innerHeight * SC); c.width = w; c.height = h;
+            puffs = Array.from({ length: 15 }, (_, i) => ({
+                bx: Math.random() * w, by: Math.random() * h, ax: w * (.12 + Math.random() * .22), ay: h * (.1 + Math.random() * .22),
+                sx: .00007 + Math.random() * .00018, sy: .00006 + Math.random() * .00016, ph: Math.random() * 6.28, ph2: Math.random() * 6.28,
+                r: Math.min(w, h) * (.3 + Math.random() * .32), rot: Math.random() * 6.28, sq: .33 + Math.random() * .3, a: .075 + Math.random() * .075, ci: i % 5, ox: 0, oy: 0
+            }));
+        }
+        addEventListener('resize', resize);
+        addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.vx = e.movementX * SC; mouse.vy = e.movementY * SC; }, { passive: true });
+        function frame(t) {
+            const d = dark(), cols = d ? CD : CL;
+            ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, w, h);
+            ctx.globalCompositeOperation = d ? 'lighter' : 'source-over';
+            for (const p of puffs) {
+                const x = p.bx + Math.sin(t * p.sx + p.ph) * p.ax + p.ox, y = p.by + Math.cos(t * p.sy + p.ph2) * p.ay + p.oy;
+                const dx = x - mouse.x * SC, dy = y - mouse.y * SC, dist = Math.hypot(dx, dy) || 1, lim = p.r * .9;
+                if (dist < lim) { const k = (1 - dist / lim); p.ox += dx / dist * k * .9 + mouse.vx * .03 * k; p.oy += dy / dist * k * .9 + mouse.vy * .03 * k; }
+                p.ox *= .985; p.oy *= .985;
+                const ang = p.rot + Math.sin(t * .00012 + p.ph) * .9;
+                const al = p.a * (.75 + .25 * Math.sin(t * .0003 + p.ph)) * (d ? 1 : 1.15), col = cols[p.ci];
+                ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(1, p.sq);
+                const g = ctx.createRadialGradient(0, 0, 0, 0, 0, p.r);
+                g.addColorStop(0, `rgba(${col},${al})`); g.addColorStop(.5, `rgba(${col},${al * .45})`); g.addColorStop(1, `rgba(${col},0)`);
+                ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, p.r, 0, 6.283); ctx.fill(); ctx.restore();
+            }
+            mouse.vx *= .9; mouse.vy *= .9;
+            if (!reduce) requestAnimationFrame(frame);
+        }
+        resize(); requestAnimationFrame(frame);
+    })();
+
+    /* Sidebar control */
+    (function () {
+        const body = document.body, sb = document.getElementById('sidebar'), tab = document.getElementById('sb-tab'),
+              edge = document.getElementById('sb-edge'), scrim = document.getElementById('sb-scrim');
+        if (!sb || !tab) return;
+        const touch = matchMedia('(hover: none)').matches, narrow = () => innerWidth < 768;
+        let pinned = false, timer;
+        document.querySelectorAll('.nav-btn').forEach((b, i) => b.style.setProperty('--i', i));
+        let suppress = false;
+        const open = () => { if (suppress) return; clearTimeout(timer); body.classList.add('sb-open'); };
+        const unsuppress = () => { suppress = false; };
+        const close = () => { if (pinned) return; clearTimeout(timer); timer = setTimeout(() => body.classList.remove('sb-open'), 420); };
+        if (!touch) { [tab, edge, sb].forEach(el => { el.addEventListener('mouseenter', open); el.addEventListener('mouseleave', () => { unsuppress(); close(); }); }); }
+        tab.addEventListener('focus', open); tab.addEventListener('blur', close);
+        tab.addEventListener('mousedown', e => e.preventDefault());
+        tab.addEventListener('click', () => {
+            if (body.classList.contains('sb-open')) { clearTimeout(timer); pinned = false; suppress = !touch; body.classList.remove('sb-pinned', 'sb-open'); return; }
+            if (touch || narrow()) { body.classList.toggle('sb-open'); pinned = false; body.classList.remove('sb-pinned'); return; }
+            pinned = !pinned; body.classList.toggle('sb-pinned', pinned); open();
+        });
+        scrim.addEventListener('click', () => { pinned = false; body.classList.remove('sb-pinned', 'sb-open'); });
+        addEventListener('keydown', e => { if (e.key === 'Escape') { pinned = false; body.classList.remove('sb-pinned', 'sb-open'); } });
+        sb.addEventListener('click', e => { if (e.target.closest('.nav-btn') && !pinned && (touch || narrow())) body.classList.remove('sb-open'); });
+    })();
+
+    /* Inclinación 3D, Ripple y Replay (SIN reinicio de números al tocar la tarjeta) */
+    (function () {
+        const sel = 'main section .exec-card', fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+        const skip = c => c.classList.contains('chart-card') || c.closest('#tab-lineas') || c.matches('input,select') || c.querySelector('.leaflet-container,[id*="map" i]');
+        let cur = null;
+        const reset = c => { c.classList.remove('tilting'); c.style.transform = ''; };
+        document.addEventListener('pointermove', e => {
+            const card = e.target.closest ? e.target.closest(sel) : null;
+            if (cur && cur !== card) reset(cur);
+            cur = card; if (!card) return;
+            const r = card.getBoundingClientRect(), px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
+            card.style.setProperty('--mx', (px * 100) + '%'); card.style.setProperty('--my', (py * 100) + '%');
+            if (!fine || skip(card)) return;
+            const max = r.width > 700 ? 1.6 : (r.height > 260 ? 4 : 6);
+            card.classList.add('tilting');
+            card.style.transform = `perspective(900px) rotateX(${((.5 - py) * max * 2).toFixed(2)}deg) rotateY(${((px - .5) * max * 2).toFixed(2)}deg) translateY(-4px) scale(1.012)`;
+        }, { passive: true });
+        document.documentElement.addEventListener('mouseleave', () => { if (cur) reset(cur); cur = null; });
+
+        function ripple(card, e) {
+            let layer = card.querySelector(':scope > .ripple-layer');
+            if (!layer) { layer = document.createElement('div'); layer.className = 'ripple-layer'; card.appendChild(layer); }
+            const r = card.getBoundingClientRect(), s = document.createElement('span');
+            s.className = 'ripple'; s.style.left = (e.clientX - r.left) + 'px'; s.style.top = (e.clientY - r.top) + 'px';
+            layer.appendChild(s); setTimeout(() => s.remove(), 950);
+        }
+        function replay(card) {
+            card.querySelectorAll('canvas').forEach(cv => { const ch = (window.Chart && Chart.getChart) ? Chart.getChart(cv) : null; if (ch) { ch.reset(); ch.update(); } });
+            card.querySelectorAll('tbody tr').forEach((tr, i) => {
+                tr.classList.remove('row-in'); void tr.offsetWidth; tr.style.animationDelay = (i * 45) + 'ms'; tr.classList.add('row-in');
+            });
+        }
+        document.addEventListener('pointerdown', e => {
+            const card = e.target.closest ? e.target.closest(sel) : null; if (!card) return;
+            if (e.target.closest('input,select,button,a,textarea,.leaflet-container')) return;
+            if (card.classList.contains('chart-card') || card.closest('#tab-lineas')) return;
+            ripple(card, e);
+
+
+        });
+    })();
+    </script>
+
+<style>
+main .exec-card,main .exec-card:hover{transform:none!important}
+main section .exec-card,#tab-dashboard > div.grid > .exec-card{animation:none!important}
+.mx-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0;font-size:12px}
+.mx-bar button{padding:7px 14px;border:1px solid #64748b;border-radius:8px;font-weight:700}
+.mx-bar button:disabled{opacity:.45}.mx-d{font-size:12px;margin-top:4px;opacity:.85}
+@media print{aside,.mx-bar{display:none!important}body,main,main>div{display:block!important;overflow:visible!important;height:auto!important}}
+</style>
+<script>
+(function(){
+const base=window.initCharts;
+function mes(){return currentDashboardMonth==='total'?null:+currentDashboardMonth}
+function extra(){
+ const m=mes();
+ [['allanamientos',1],['detenidos',2],['secuestros',5],['denuncias',13]].forEach(([k,id])=>{
+  const h=document.getElementById('kpi-'+k);if(!h)return;
+  let e=document.getElementById('mx-'+k);
+  if(!e){e=document.createElement('div');e.id='mx-'+k;e.className='mx-d';h.parentNode.insertAdjacentElement('afterend',e)}
+  const d=totalGeneralData.find(x=>x.id===id).data;
+  if(m===null)e.textContent='Acumulado enero a diciembre';
+  else if(m===0)e.textContent='Sin mes anterior';
+  else{const p=(d[m]-d[m-1])/d[m-1]*100;e.textContent=(p>0?'▲ ':p<0?'▼ ':'= ')+Math.abs(p).toFixed(1).replace('.',',')+'% vs. mes anterior'}
+ });
+}
+window.initCharts=function(){
+ base.apply(this,arguments);const m=mes();
+ if(m!==null)Object.values(chartInstances).forEach(c=>{if(!c)return;c.data.labels=[c.data.labels[m]];c.data.datasets.forEach(d=>d.data=[d.data[m]]);c.update()});
+ extra();
+};
+const sec=document.getElementById('tab-dashboard');
+sec.insertAdjacentHTML('afterbegin','<div class="mx-bar"><button>Total</button></div>');
+window.addEventListener('load',()=>updateDashboardView());
+})();
+</script>
+
+
+<style>
+.exec-sidebar{transform:none!important;visibility:visible!important;width:72px!important;overflow-x:hidden;overflow-y:auto;transition:width .3s!important}
+body.rx .exec-sidebar{width:280px!important}
+body main{padding-left:72px!important}
+body .sb-tab,body.sb-open .sb-tab{left:72px!important;animation:none}
+body.rx .sb-tab{left:280px!important}
+.sb-scrim{display:none!important}
+body:not(.rx) .exec-sidebar :is(h1,p,.nav-btn span,#theme-text,#theme-badge){display:none!important}
+body:not(.rx) .exec-sidebar :is(.nav-btn,button){justify-content:center!important;padding-left:0!important;padding-right:0!important}
+body:not(.rx) .exec-sidebar .nav-btn i{margin:0!important}
+body:not(.rx) .exec-sidebar div{padding-left:4px!important;padding-right:4px!important}
+body:not(.rx) .exec-sidebar img{max-width:44px;margin:auto}
+</style>
+<script>
+(function(){
+const old=document.querySelector('.exec-sidebar'),sb=old.cloneNode(true);old.replaceWith(sb);
+const t0=document.querySelector('.sb-tab'),tab=t0.cloneNode(true);t0.replaceWith(tab);
+tab.addEventListener('click',()=>document.body.classList.toggle('rx'));
+sb.querySelectorAll('.nav-btn').forEach(b=>b.title=b.textContent.trim());
+})();
+</script>
+<script>
+/* Inicia en modo noche (el botón del menú cambia a modo día) */
+window.addEventListener('load',()=>{const t=document.getElementById('toast');if(t)t.classList.add('translate-y-20','opacity-0')});
+</script>
+</body>
+</html>
